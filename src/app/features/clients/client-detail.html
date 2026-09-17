@@ -1,0 +1,181 @@
+@let c = client();
+
+<div class="page">
+  @if (c) {
+    <div class="page-head">
+      <div>
+        <h1>{{ c.name }}</h1>
+        <p class="page-sub">
+          @if (c.phone) {
+            <a href="tel:{{ c.phone }}">{{ c.phone }}</a> ·
+          }
+          {{ langLabels[c.language] }}
+        </p>
+      </div>
+      <div class="row row-wrap">
+        <a class="btn btn-sm" [routerLink]="['/clients', c.id, 'edit']">{{ t('common.edit') }}</a>
+        <button class="btn btn-sm btn-danger" type="button" (click)="deleteClient()">
+          {{ t('common.delete') }}
+        </button>
+        <a class="btn btn-sm btn-primary" routerLink="/jobs/new" [queryParams]="{ client: c.id }">
+          {{ t('job.new') }}
+        </a>
+      </div>
+    </div>
+
+    @if (c.note) {
+      <div class="card card-pad note">{{ c.note }}</div>
+    }
+
+    <div class="grid-2 summary">
+      <div class="card stat-box">
+        <span class="stat-num">{{ jobList().length }}</span>
+        <span class="stat-cap">{{ t('client.jobCount') }}</span>
+      </div>
+      <div class="card stat-box">
+        <span class="stat-num amount">{{ money(totalValue()) }}</span>
+        <span class="stat-cap">{{ t('client.spentTotal') }}</span>
+      </div>
+    </div>
+
+    <!-- vehicles ------------------------------------------------------- -->
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ t('client.vehicles') }}</h2>
+        <button class="btn btn-sm" type="button" (click)="openNewVehicle()">
+          {{ t('vehicle.new') }}
+        </button>
+      </div>
+
+      @if (editorOpen()) {
+        <form class="card-body vehicle-form" (ngSubmit)="saveVehicle()">
+          <div class="grid-2">
+            <div class="field">
+              <label class="label" for="plate">{{ t('vehicle.plate') }}</label>
+              <input
+                id="plate"
+                class="input"
+                name="plate"
+                autocapitalize="characters"
+                autocomplete="off"
+                [(ngModel)]="plate"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="year">{{ t('vehicle.year') }}</label>
+              <input
+                id="year"
+                class="input input-num"
+                name="year"
+                type="number"
+                inputmode="numeric"
+                min="1950"
+                max="2100"
+                [(ngModel)]="year"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="make">{{ t('vehicle.make') }}</label>
+              <input id="make" class="input" name="make" autocomplete="off" [(ngModel)]="make" />
+            </div>
+            <div class="field">
+              <label class="label" for="model">{{ t('vehicle.model') }}</label>
+              <input id="model" class="input" name="model" autocomplete="off" [(ngModel)]="model" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="vin">{{ t('vehicle.vin') }}</label>
+            <input
+              id="vin"
+              class="input mono"
+              name="vin"
+              autocapitalize="characters"
+              autocomplete="off"
+              [(ngModel)]="vin"
+            />
+          </div>
+          <div class="row">
+            <button class="btn btn-primary btn-sm" type="submit" [disabled]="savingVehicle()">
+              {{ t('common.save') }}
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="closeEditor()">
+              {{ t('common.cancel') }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (cars().length) {
+        <div class="card-list">
+          @for (car of cars(); track car.id) {
+            <div class="vehicle-row">
+              <div class="vehicle-main">
+                <span class="plate">{{ car.plate }}</span>
+                <div class="stack-sm">
+                  <strong>{{ vehicleLabel(car) || '—' }}</strong>
+                  @if (car.vin) {
+                    <span class="small muted mono">{{ car.vin }}</span>
+                  }
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn btn-sm btn-ghost" type="button" (click)="openEditVehicle(car)">
+                  {{ t('common.edit') }}
+                </button>
+                <button class="btn btn-sm btn-ghost" type="button" (click)="deleteVehicle(car)">
+                  {{ t('common.delete') }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (!editorOpen()) {
+        <p class="empty">{{ t('vehicle.empty') }}</p>
+      }
+    </section>
+
+    <!-- job history ---------------------------------------------------- -->
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ t('client.jobs') }}</h2>
+        <a class="btn btn-sm btn-ghost" routerLink="/jobs" [queryParams]="{ client: c.id }">
+          {{ t('common.filters') }}
+        </a>
+      </div>
+
+      @if (jobList().length) {
+        <div class="card-list">
+          @for (job of jobList(); track job.id) {
+            <a class="link-row history-row" [routerLink]="['/jobs', job.id]">
+              <div class="history-main">
+                <div class="row row-wrap">
+                  <span class="mono small">{{ job.number }}</span>
+                  <span class="plate">{{ job.plate }}</span>
+                  <span class="badge" [class]="'badge-' + job.status">
+                    {{ statusLabel(job.status) }}
+                  </span>
+                  @if (isUnderGuarantee(job)) {
+                    <span class="badge badge-guarantee">{{ t('job.underGuarantee') }}</span>
+                  }
+                </div>
+                <p class="small muted">{{ job.workDone || job.complaint }}</p>
+              </div>
+              <div class="history-side">
+                <span class="amount">{{ money(job.total) }}</span>
+                <span class="small muted nowrap">
+                  {{ formatDate(job.doneAt ?? job.agreedAt) }}
+                </span>
+              </div>
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="empty">{{ t('job.empty') }}</p>
+      }
+    </section>
+  } @else if (clients.loading()) {
+    <p class="empty">{{ t('common.loading') }}</p>
+  } @else {
+    <p class="empty">{{ t('common.noResults') }}</p>
+  }
+</div>

@@ -1,0 +1,210 @@
+@let job = this.job();
+@let shop = settings.value();
+
+<div class="toolbar no-print">
+  <a class="btn btn-sm" [routerLink]="['/jobs', id()]">{{ t('common.back') }}</a>
+  <span class="spacer"></span>
+  <label class="lang-pick">
+    <span class="small muted">{{ t('print.language') }}</span>
+    <select
+      class="select"
+      name="docLang"
+      [ngModel]="selectedLang()"
+      (ngModelChange)="setLang($event)"
+    >
+      @for (l of langs; track l) {
+        <option [ngValue]="l">{{ langLabels[l] }}</option>
+      }
+    </select>
+  </label>
+  <button class="btn btn-sm btn-primary" type="button" (click)="print()">
+    {{ t('common.print') }}
+  </button>
+</div>
+
+@if (job) {
+  <article class="sheet">
+    <!-- header ------------------------------------------------------------- -->
+    <header class="sheet-head">
+      <div class="shop">
+        <h1>{{ shop.name || d('app.title') }}</h1>
+        <div class="shop-meta">
+          @if (shop.address) {
+            <span>{{ shop.address }}</span>
+          }
+          @if (shop.phone) {
+            <span>{{ d('print.phone') }} {{ shop.phone }}</span>
+          }
+        </div>
+      </div>
+      <div class="doc-id">
+        <div class="doc-title">{{ d('print.workOrder') }}</div>
+        <div class="doc-number">{{ d('print.number') }} {{ job.number }}</div>
+      </div>
+    </header>
+
+    <!-- parties ------------------------------------------------------------ -->
+    <section class="parties">
+      <div class="box">
+        <h2>{{ d('print.client') }}</h2>
+        <div class="line">
+          <strong>{{ job.clientName }}</strong>
+        </div>
+        @if (job.clientPhone) {
+          <div class="line">{{ d('print.phone') }} {{ job.clientPhone }}</div>
+        }
+      </div>
+
+      <div class="box">
+        <h2>{{ d('print.vehicle') }}</h2>
+        <div class="line">
+          <strong>{{ job.vehicleLabel || '—' }}</strong>
+        </div>
+        <div class="line">
+          {{ d('print.plate') }}: <strong>{{ job.plate }}</strong>
+        </div>
+        @if (job.odometerKm !== null) {
+          <div class="line">{{ d('print.odometer') }}: {{ formatKm(job.odometerKm) }}</div>
+        }
+      </div>
+
+      <div class="box">
+        <h2>{{ d('common.date') }}</h2>
+        <div class="line">
+          {{ d('print.receivedAt') }}: <strong>{{ formatDate(job.agreedAt) }}</strong>
+        </div>
+        <div class="line">
+          {{ d('print.handedOverAt') }}:
+          <strong>{{ job.doneAt ? formatDate(job.doneAt) : '—' }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- narrative ---------------------------------------------------------- -->
+    <section class="block">
+      <h2>{{ d('print.complaint') }}</h2>
+      <p class="text">{{ job.complaint || '—' }}</p>
+    </section>
+
+    <section class="block">
+      <h2>{{ d('print.workDone') }}</h2>
+      <p class="text">{{ job.workDone || '—' }}</p>
+    </section>
+
+    <!-- parts -------------------------------------------------------------- -->
+    @if (parts().length) {
+      <section class="block">
+        <h2>{{ d('print.parts') }}</h2>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th class="idx">#</th>
+              <th>{{ d('job.item.name') }}</th>
+              <th class="num">{{ d('print.qty') }}</th>
+              <th class="num">{{ d('print.unitPrice') }}</th>
+              <th class="num">{{ d('print.lineTotal') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of parts(); track item.id; let i = $index) {
+              <tr>
+                <td class="idx">{{ i + 1 }}</td>
+                <td>{{ item.name }}</td>
+                <td class="num">{{ item.qty }}</td>
+                <td class="num">{{ money(item.unitPrice, job.currency) }}</td>
+                <td class="num">{{ money(item.total, job.currency) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    <!-- labour ------------------------------------------------------------- -->
+    @if (labor().length) {
+      <section class="block">
+        <h2>{{ d('print.labor') }}</h2>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th class="idx">#</th>
+              <th>{{ d('job.item.name') }}</th>
+              <th class="num">{{ d('print.qty') }}</th>
+              <th class="num">{{ d('print.unitPrice') }}</th>
+              <th class="num">{{ d('print.lineTotal') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of labor(); track item.id; let i = $index) {
+              <tr>
+                <td class="idx">{{ i + 1 }}</td>
+                <td>{{ item.name }}</td>
+                <td class="num">{{ item.qty }}</td>
+                <td class="num">{{ money(item.unitPrice, job.currency) }}</td>
+                <td class="num">{{ money(item.total, job.currency) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    <!-- totals ------------------------------------------------------------- -->
+    <section class="totals-block">
+      <table class="totals-table">
+        <tbody>
+          @if (parts().length) {
+            <tr>
+              <td>{{ d('print.parts') }}</td>
+              <td class="num">{{ money(job.partsTotal, job.currency) }}</td>
+            </tr>
+          }
+          @if (labor().length) {
+            <tr>
+              <td>{{ d('print.labor') }}</td>
+              <td class="num">{{ money(job.laborTotal, job.currency) }}</td>
+            </tr>
+          }
+          <tr class="grand">
+            <td>{{ d('print.total') }}</td>
+            <td class="num">{{ money(job.total, job.currency) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- terms -------------------------------------------------------------- -->
+    <section class="terms">
+      <h2>{{ d('print.guaranteeTitle') }}</h2>
+      <p>{{ guaranteeClause() }}</p>
+      @if (guaranteeUntil()) {
+        <p class="strong">{{ guaranteeUntil() }}</p>
+      }
+      <p>{{ d('print.liabilityClause') }}</p>
+      <p>{{ d('print.confirmationClause') }}</p>
+      @if (footerNote()) {
+        <p class="note">{{ footerNote() }}</p>
+      }
+    </section>
+
+    <!-- signatures --------------------------------------------------------- -->
+    <section class="signatures">
+      <div class="sign">
+        <div class="sign-line"></div>
+        <span>{{ d('print.clientSignature') }}</span>
+      </div>
+      <div class="sign">
+        <div class="sign-line"></div>
+        <span>{{ d('print.shopSignature') }}</span>
+      </div>
+    </section>
+
+    <footer class="sheet-foot">
+      {{ d('print.printedOn', { date: formatDate(today) }) }}
+    </footer>
+  </article>
+} @else if (loading()) {
+  <p class="empty">{{ t('common.loading') }}</p>
+} @else {
+  <p class="empty">{{ t('common.noResults') }}</p>
+}

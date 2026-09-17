@@ -1,0 +1,11 @@
+@if (!online()) {
+  <div class="offline-bar no-print">{{ t('common.offline') }}</div>
+}
+
+<router-outlet />
+
+<div class="toast-host no-print" aria-live="polite">
+  @for (toast of toasts.items(); track toast.id) {
+    <div class="toast" [class.toast-error]="toast.kind === 'error'">{{ toast.text }}</div>
+  }
+</div>

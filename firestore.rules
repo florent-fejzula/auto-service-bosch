@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Shop data. Everything here is internal: only a signed-in staff account may
+// read or write, and there is no public access path at all.
+//
+// To lock the database to specific accounts, replace signedIn() with:
+//   return request.auth != null && request.auth.uid in ['UID_1', 'UID_2'];
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /clients/{clientId} {
+      allow read, write: if signedIn();
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read, write: if signedIn();
+    }
+
+    match /jobs/{jobId} {
+      allow read, write: if signedIn();
+    }
+
+    // Remembered part names and their last price, for autocomplete.
+    match /parts/{partId} {
+      allow read, write: if signedIn();
+    }
+
+    // Per-year work order numbering.
+    match /counters/{counterId} {
+      allow read, write: if signedIn();
+    }
+
+    match /settings/{docId} {
+      allow read, write: if signedIn();
+    }
+
+    // Anything not listed above is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

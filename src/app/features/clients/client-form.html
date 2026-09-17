@@ -1,0 +1,59 @@
+<div class="page">
+  <div class="page-head">
+    <h1>{{ editing() ? t('client.edit') : t('client.new') }}</h1>
+  </div>
+
+  <form class="card card-pad stack" (ngSubmit)="save()">
+    <div class="field">
+      <label class="label" for="name">{{ t('client.name') }}</label>
+      <input
+        id="name"
+        class="input"
+        name="name"
+        autocomplete="off"
+        [class.invalid]="nameInvalid()"
+        [(ngModel)]="name"
+      />
+      @if (nameInvalid()) {
+        <span class="error-text">{{ t('common.required') }}</span>
+      }
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label class="label" for="phone">{{ t('client.phone') }}</label>
+        <input
+          id="phone"
+          class="input"
+          name="phone"
+          type="tel"
+          inputmode="tel"
+          autocomplete="off"
+          [(ngModel)]="phone"
+        />
+      </div>
+
+      <div class="field">
+        <label class="label" for="language">{{ t('client.language') }}</label>
+        <select id="language" class="select" name="language" [(ngModel)]="language">
+          @for (lang of langs; track lang) {
+            <option [value]="lang">{{ langLabels[lang] }}</option>
+          }
+        </select>
+        <span class="hint">{{ t('client.languageHint') }}</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="note">{{ t('client.note') }}</label>
+      <textarea id="note" class="textarea" name="note" rows="3" [(ngModel)]="note"></textarea>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-primary" type="submit" [disabled]="busy()">
+        {{ busy() ? t('common.saving') : t('common.save') }}
+      </button>
+      <a class="btn btn-ghost" routerLink="/clients">{{ t('common.cancel') }}</a>
+    </div>
+  </form>
+</div>

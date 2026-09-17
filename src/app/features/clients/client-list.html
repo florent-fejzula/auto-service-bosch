@@ -1,0 +1,48 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ t('client.title') }}</h1>
+      <p class="page-sub">{{ clients.all().length }}</p>
+    </div>
+    <a class="btn btn-primary" routerLink="/clients/new">{{ t('client.new') }}</a>
+  </div>
+
+  <div class="field">
+    <input
+      class="input"
+      type="search"
+      name="term"
+      [placeholder]="t('client.searchPlaceholder')"
+      [(ngModel)]="term"
+    />
+  </div>
+
+  <section class="card">
+    @if (results().length) {
+      <div class="card-list">
+        @for (client of results(); track client.id) {
+          <a class="link-row client-row" [routerLink]="['/clients', client.id]">
+            <div class="client-main">
+              <strong>{{ client.name }}</strong>
+              <div class="row row-wrap small muted">
+                @if (client.phone) {
+                  <span>{{ client.phone }}</span>
+                }
+                @for (plate of plates(client.id); track plate) {
+                  <span class="plate">{{ plate }}</span>
+                }
+              </div>
+            </div>
+            <span class="badge">{{ langLabels[client.language] }}</span>
+          </a>
+        }
+      </div>
+    } @else if (clients.loading()) {
+      <p class="empty">{{ t('common.loading') }}</p>
+    } @else if (term()) {
+      <p class="empty">{{ t('common.noResults') }}</p>
+    } @else {
+      <p class="empty">{{ t('client.empty') }}</p>
+    }
+  </section>
+</div>

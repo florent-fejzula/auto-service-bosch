@@ -1,0 +1,76 @@
+<div class="login-wrap">
+  <form class="card login-card" (ngSubmit)="submit()">
+    <div class="mark" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        width="30"
+        height="30"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.9"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 13l1.6-4.3A2 2 0 0 1 8.5 7.4h7a2 2 0 0 1 1.9 1.3L19 13" />
+        <path
+          d="M3 13h18v4a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-11v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"
+        />
+        <circle cx="7" cy="15.5" r="0.7" fill="currentColor" />
+        <circle cx="17" cy="15.5" r="0.7" fill="currentColor" />
+      </svg>
+    </div>
+
+    <div class="head">
+      <h1>{{ t('auth.title') }}</h1>
+      <p class="muted small">{{ t('auth.subtitle') }}</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="email">{{ t('auth.email') }}</label>
+      <input
+        id="email"
+        class="input"
+        type="email"
+        name="email"
+        autocomplete="username"
+        inputmode="email"
+        required
+        [(ngModel)]="email"
+      />
+    </div>
+
+    <div class="field">
+      <label class="label" for="password">{{ t('auth.password') }}</label>
+      <input
+        id="password"
+        class="input"
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        required
+        [(ngModel)]="password"
+      />
+    </div>
+
+    @if (error()) {
+      <p class="error-text">{{ error() }}</p>
+    }
+
+    <button class="btn btn-primary btn-block" type="submit" [disabled]="busy()">
+      {{ busy() ? t('common.loading') : t('auth.signIn') }}
+    </button>
+
+    <div class="langs">
+      @for (lang of langs; track lang) {
+        <button
+          type="button"
+          class="lang"
+          [class.active]="i18n.lang() === lang"
+          (click)="setLang(lang)"
+        >
+          {{ langLabels[lang] }}
+        </button>
+      }
+    </div>
+  </form>
+</div>

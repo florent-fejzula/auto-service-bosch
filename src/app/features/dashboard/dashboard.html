@@ -1,0 +1,97 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ t('dashboard.title') }}</h1>
+      <p class="page-sub">{{ formatDate(today) }}</p>
+    </div>
+    <div class="row">
+      <a class="btn" routerLink="/clients/new">{{ t('dashboard.newClient') }}</a>
+      <a class="btn btn-primary" routerLink="/jobs/new">{{ t('dashboard.newJob') }}</a>
+    </div>
+  </div>
+
+  <div class="stats">
+    <a class="card stat" routerLink="/jobs" [queryParams]="{ status: 'agreed' }">
+      <span class="stat-value">{{ open().length }}</span>
+      <span class="stat-label">{{ t('dashboard.inShop') }}</span>
+    </a>
+    <div class="card stat">
+      <span class="stat-value">{{ doneThisMonth() }}</span>
+      <span class="stat-label">{{ t('dashboard.doneThisMonth') }}</span>
+    </div>
+    <div class="card stat">
+      <span class="stat-value amount">{{ money(monthValue()) }}</span>
+      <span class="stat-label">{{ t('common.total') }}</span>
+    </div>
+    <a class="card stat" routerLink="/clients">
+      <span class="stat-value">{{ clients.all().length }}</span>
+      <span class="stat-label">{{ t('dashboard.clients') }}</span>
+    </a>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ t('dashboard.inShop') }}</h2>
+      <span class="badge badge-agreed">{{ open().length }}</span>
+    </div>
+
+    @if (open().length) {
+      <div class="card-list">
+        @for (job of open(); track job.id) {
+          <a class="link-row job-row" [routerLink]="['/jobs', job.id]">
+            <div class="job-main">
+              <div class="row row-wrap">
+                <span class="plate">{{ job.plate || '—' }}</span>
+                <strong>{{ job.clientName }}</strong>
+              </div>
+              <p class="small muted">
+                {{ job.vehicleLabel }}
+                @if (summary(job.items, job.complaint)) {
+                  · {{ summary(job.items, job.complaint) }}
+                }
+              </p>
+            </div>
+            <div class="job-side">
+              <span class="small muted nowrap">{{ formatDate(job.agreedAt) }}</span>
+              <span class="mono small">{{ job.number }}</span>
+            </div>
+          </a>
+        }
+      </div>
+    } @else {
+      <p class="empty">{{ t('dashboard.noOpenJobs') }}</p>
+    }
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ t('dashboard.recent') }}</h2>
+      <a class="btn btn-sm btn-ghost" routerLink="/jobs">{{ t('nav.jobs') }}</a>
+    </div>
+
+    @if (recent().length) {
+      <div class="card-list">
+        @for (job of recent(); track job.id) {
+          <a class="link-row job-row" [routerLink]="['/jobs', job.id]">
+            <div class="job-main">
+              <div class="row row-wrap">
+                <span class="plate">{{ job.plate || '—' }}</span>
+                <strong>{{ job.clientName }}</strong>
+                <span class="badge" [class]="'badge-' + job.status">
+                  {{ statusLabel(job.status) }}
+                </span>
+              </div>
+              <p class="small muted">{{ summary(job.items, job.complaint) }}</p>
+            </div>
+            <div class="job-side">
+              <span class="amount">{{ money(job.total) }}</span>
+              <span class="small muted nowrap">{{ formatDate(job.agreedAt) }}</span>
+            </div>
+          </a>
+        }
+      </div>
+    } @else {
+      <p class="empty">{{ t('job.empty') }}</p>
+    }
+  </section>
+</div>

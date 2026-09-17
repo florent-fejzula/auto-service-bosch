@@ -1,0 +1,283 @@
+<div class="page">
+  <div class="page-head">
+    <h1>{{ editing() ? t('job.edit') : t('job.new') }}</h1>
+  </div>
+
+  <form class="stack" (ngSubmit)="save()">
+    <!-- who and what car -------------------------------------------------- -->
+    <section class="card card-pad stack">
+      <div class="grid-2">
+        <div class="field">
+          <label class="label" for="client">{{ t('job.client') }}</label>
+          <select
+            id="client"
+            class="select"
+            name="client"
+            [class.invalid]="clientMissing()"
+            [(ngModel)]="clientId"
+          >
+            <option [ngValue]="null">—</option>
+            @for (c of clients.all(); track c.id) {
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }
+          </select>
+          @if (clientMissing()) {
+            <span class="error-text">{{ t('common.required') }}</span>
+          }
+          <a class="hint" routerLink="/clients/new">{{ t('client.new') }}</a>
+        </div>
+
+        <div class="field">
+          <label class="label" for="vehicle">{{ t('job.vehicle') }}</label>
+          <select
+            id="vehicle"
+            class="select"
+            name="vehicle"
+            [class.invalid]="vehicleMissing()"
+            [disabled]="!clientId()"
+            [(ngModel)]="vehicleId"
+          >
+            <option [ngValue]="null">—</option>
+            @for (car of clientVehicles(); track car.id) {
+              <option [ngValue]="car.id">{{ car.plate }} — {{ vehicleLabel(car) }}</option>
+            }
+          </select>
+          @if (vehicleMissing()) {
+            <span class="error-text">{{ t('common.required') }}</span>
+          }
+          @if (!clientId()) {
+            <span class="hint">{{ t('job.selectClientFirst') }}</span>
+          } @else if (!clientVehicles().length && !addingVehicle()) {
+            <span class="hint">{{ t('job.noVehicleForClient') }}</span>
+          }
+          @if (clientId() && !addingVehicle()) {
+            <button
+              class="btn btn-sm btn-ghost self-start"
+              type="button"
+              (click)="addingVehicle.set(true)"
+            >
+              + {{ t('vehicle.new') }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (addingVehicle()) {
+        <div class="inline-vehicle">
+          <div class="grid-2">
+            <div class="field">
+              <label class="label" for="np">{{ t('vehicle.plate') }}</label>
+              <input
+                id="np"
+                class="input"
+                name="np"
+                autocapitalize="characters"
+                autocomplete="off"
+                [(ngModel)]="newPlate"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="ny">{{ t('vehicle.year') }}</label>
+              <input
+                id="ny"
+                class="input input-num"
+                name="ny"
+                type="number"
+                inputmode="numeric"
+                [(ngModel)]="newYear"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="nm">{{ t('vehicle.make') }}</label>
+              <input id="nm" class="input" name="nm" autocomplete="off" [(ngModel)]="newMake" />
+            </div>
+            <div class="field">
+              <label class="label" for="nmo">{{ t('vehicle.model') }}</label>
+              <input id="nmo" class="input" name="nmo" autocomplete="off" [(ngModel)]="newModel" />
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn btn-sm btn-primary" type="button" (click)="saveNewVehicle()">
+              {{ t('common.add') }}
+            </button>
+            <button class="btn btn-sm btn-ghost" type="button" (click)="addingVehicle.set(false)">
+              {{ t('common.cancel') }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="label" for="agreed">{{ t('job.agreedAt') }}</label>
+          <input id="agreed" class="input" type="date" name="agreed" [(ngModel)]="agreedText" />
+        </div>
+        <div class="field">
+          <label class="label" for="odo">{{ t('job.odometer') }} (km)</label>
+          <input
+            id="odo"
+            class="input input-num"
+            name="odo"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            [(ngModel)]="odometer"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- what the client said, what we did ---------------------------------- -->
+    <section class="card card-pad stack">
+      <div class="field">
+        <label class="label" for="complaint">{{ t('job.complaint') }}</label>
+        <textarea
+          id="complaint"
+          class="textarea"
+          name="complaint"
+          rows="3"
+          [(ngModel)]="complaint"
+        ></textarea>
+        <span class="hint">{{ t('job.complaintHint') }}</span>
+      </div>
+
+      <div class="field">
+        <label class="label" for="workDone">{{ t('job.workDone') }}</label>
+        <textarea
+          id="workDone"
+          class="textarea"
+          name="workDone"
+          rows="3"
+          [(ngModel)]="workDone"
+        ></textarea>
+        <span class="hint">{{ t('job.workDoneHint') }}</span>
+      </div>
+    </section>
+
+    <!-- parts and labour ---------------------------------------------------- -->
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ t('job.items') }}</h2>
+        <div class="row">
+          <button class="btn btn-sm" type="button" (click)="addItem('part')">
+            + {{ t('job.addPart') }}
+          </button>
+          <button class="btn btn-sm" type="button" (click)="addItem('labor')">
+            + {{ t('job.addLabor') }}
+          </button>
+        </div>
+      </div>
+
+      <datalist id="parts-list">
+        @for (p of partSuggestions(); track p.id) {
+          <option [value]="p.name"></option>
+        }
+      </datalist>
+      <datalist id="labor-list">
+        @for (p of laborSuggestions(); track p.id) {
+          <option [value]="p.name"></option>
+        }
+      </datalist>
+
+      @if (items().length) {
+        <div class="items">
+          @for (item of items(); track item.id) {
+            <div class="item-row">
+              <span class="badge item-kind">
+                {{ item.kind === 'part' ? t('job.item.part') : t('job.item.labor') }}
+              </span>
+
+              <input
+                class="input item-name"
+                [attr.list]="item.kind === 'part' ? 'parts-list' : 'labor-list'"
+                [placeholder]="t('job.item.name')"
+                [value]="item.name"
+                (input)="setName(item, $any($event.target).value)"
+                autocomplete="off"
+              />
+
+              <input
+                class="input input-num item-qty"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.5"
+                [attr.aria-label]="t('job.item.qty')"
+                [value]="item.qty"
+                (input)="setQty(item, $any($event.target).value)"
+              />
+
+              <input
+                class="input input-money item-price"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="1"
+                [attr.aria-label]="t('job.item.unitPrice')"
+                [value]="item.unitPrice"
+                (input)="setPrice(item, $any($event.target).value)"
+              />
+
+              <span class="item-total amount">{{ rowTotal(item) }}</span>
+
+              <button
+                class="btn btn-ghost btn-icon"
+                type="button"
+                [attr.aria-label]="t('common.delete')"
+                (click)="removeItem(item.id)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="totals">
+          <div class="total-line">
+            <span class="muted">{{ t('job.partsTotal') }}</span>
+            <span class="amount">{{ money(totals().partsTotal) }}</span>
+          </div>
+          <div class="total-line">
+            <span class="muted">{{ t('job.laborTotal') }}</span>
+            <span class="amount">{{ money(totals().laborTotal) }}</span>
+          </div>
+          <div class="total-line grand">
+            <span>{{ t('job.grandTotal') }}</span>
+            <span class="amount">{{ money(totals().total) }}</span>
+          </div>
+        </div>
+      } @else {
+        <p class="empty">{{ t('job.noItems') }}</p>
+      }
+    </section>
+
+    <section class="card card-pad">
+      <div class="field">
+        <label class="label" for="note">{{ t('job.note') }}</label>
+        <textarea id="note" class="textarea" name="note" rows="2" [(ngModel)]="note"></textarea>
+        <span class="hint">{{ t('job.noteHint') }}</span>
+      </div>
+    </section>
+
+    <div class="row actions">
+      <button class="btn btn-primary" type="submit" [disabled]="busy()">
+        {{ busy() ? t('common.saving') : t('common.save') }}
+      </button>
+      @if (editing()) {
+        <a class="btn btn-ghost" [routerLink]="['/jobs', id()]">{{ t('common.cancel') }}</a>
+      } @else {
+        <a class="btn btn-ghost" routerLink="/jobs">{{ t('common.cancel') }}</a>
+      }
+    </div>
+  </form>
+</div>

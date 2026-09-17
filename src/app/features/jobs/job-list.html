@@ -1,0 +1,166 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ t('job.title') }}</h1>
+      <p class="page-sub">
+        {{ results().length }} {{ t('job.resultCount') }} ·
+        <span class="amount">{{ money(resultTotal()) }}</span>
+      </p>
+    </div>
+    <a class="btn btn-primary" routerLink="/jobs/new">{{ t('job.new') }}</a>
+  </div>
+
+  <section class="card filters">
+    <div class="filter-top">
+      <input
+        class="input"
+        type="search"
+        name="term"
+        [placeholder]="t('job.searchPlaceholder')"
+        [(ngModel)]="term"
+      />
+      <button
+        class="btn"
+        type="button"
+        [class.btn-primary]="filtersOpen()"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        {{ t('common.filters') }}
+      </button>
+    </div>
+
+    @if (filtersOpen()) {
+      <div class="filter-body">
+        <div class="field">
+          <label class="label" for="f-client">{{ t('job.filter.client') }}</label>
+          <select id="f-client" class="select" name="fClient" [(ngModel)]="clientId">
+            <option [ngValue]="null">{{ t('common.all') }}</option>
+            @for (client of clients.all(); track client.id) {
+              <option [ngValue]="client.id">{{ client.name }}</option>
+            }
+          </select>
+        </div>
+
+        @if (clientId()) {
+          <div class="field">
+            <label class="label" for="f-vehicle">{{ t('job.filter.vehicle') }}</label>
+            <select id="f-vehicle" class="select" name="fVehicle" [(ngModel)]="vehicleId">
+              <option [ngValue]="null">{{ t('common.all') }}</option>
+              @for (car of clientVehicles(); track car.id) {
+                <option [ngValue]="car.id">{{ car.plate }} — {{ vehicleLabel(car) }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="field">
+          <label class="label" for="f-status">{{ t('job.filter.status') }}</label>
+          <select id="f-status" class="select" name="fStatus" [(ngModel)]="statusFilter">
+            <option [ngValue]="null">{{ t('common.all') }}</option>
+            @for (s of statuses; track s) {
+              <option [ngValue]="s">{{ statusLabel(s) }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="f-from">{{ t('common.from') }}</label>
+          <input id="f-from" class="input" type="date" name="fFrom" [(ngModel)]="fromText" />
+        </div>
+
+        <div class="field">
+          <label class="label" for="f-to">{{ t('common.to') }}</label>
+          <input id="f-to" class="input" type="date" name="fTo" [(ngModel)]="toText" />
+        </div>
+
+        @if (hasFilters()) {
+          <button class="btn btn-ghost clear-btn" type="button" (click)="clearFilters()">
+            {{ t('common.clear') }}
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  @if (error()) {
+    <div class="card card-pad error-text">{{ error() }}</div>
+  }
+
+  <section class="card">
+    @if (results().length) {
+      <!-- desktop -->
+      <div class="table-wrap desktop-only">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ t('job.number') }}</th>
+              <th>{{ t('common.date') }}</th>
+              <th>{{ t('job.client') }}</th>
+              <th>{{ t('job.vehicle') }}</th>
+              <th>{{ t('job.items') }}</th>
+              <th>{{ t('job.status') }}</th>
+              <th class="num">{{ t('common.total') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (job of results(); track job.id) {
+              <tr class="clickable" [routerLink]="['/jobs', job.id]">
+                <td class="mono nowrap">{{ job.number }}</td>
+                <td class="nowrap">{{ formatDate(job.doneAt ?? job.agreedAt) }}</td>
+                <td>{{ job.clientName }}</td>
+                <td class="nowrap">
+                  <span class="plate">{{ job.plate }}</span>
+                  <span class="small muted"> {{ job.vehicleLabel }}</span>
+                </td>
+                <td class="cell-clip">{{ summary(job) }}</td>
+                <td>
+                  <span class="badge" [class]="'badge-' + job.status">
+                    {{ statusLabel(job.status) }}
+                  </span>
+                  @if (isUnderGuarantee(job)) {
+                    <span class="badge badge-guarantee">{{ t('job.underGuarantee') }}</span>
+                  }
+                </td>
+                <td class="num amount">{{ money(job.total) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- mobile -->
+      <div class="card-list mobile-only">
+        @for (job of results(); track job.id) {
+          <a class="link-row job-row" [routerLink]="['/jobs', job.id]">
+            <div class="job-main">
+              <div class="row row-wrap">
+                <span class="plate">{{ job.plate }}</span>
+                <strong>{{ job.clientName }}</strong>
+              </div>
+              <p class="small muted clip">{{ summary(job) }}</p>
+              <div class="row row-wrap">
+                <span class="badge" [class]="'badge-' + job.status">
+                  {{ statusLabel(job.status) }}
+                </span>
+                @if (isUnderGuarantee(job)) {
+                  <span class="badge badge-guarantee">{{ t('job.underGuarantee') }}</span>
+                }
+                <span class="small muted mono">{{ job.number }}</span>
+              </div>
+            </div>
+            <div class="job-side">
+              <span class="amount">{{ money(job.total) }}</span>
+              <span class="small muted nowrap">{{ formatDate(job.doneAt ?? job.agreedAt) }}</span>
+            </div>
+          </a>
+        }
+      </div>
+    } @else if (loading()) {
+      <p class="empty">{{ t('common.loading') }}</p>
+    } @else if (hasFilters()) {
+      <p class="empty">{{ t('common.noResults') }}</p>
+    } @else {
+      <p class="empty">{{ t('job.empty') }}</p>
+    }
+  </section>
+</div>

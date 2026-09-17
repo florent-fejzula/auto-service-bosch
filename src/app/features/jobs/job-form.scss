@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.self-start {
+  align-self: flex-start;
+}
+
+.inline-vehicle {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 72px 110px 110px 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.item-kind {
+  justify-self: start;
+}
+
+.item-total {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 860px) {
+  .item-row {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    grid-template-areas:
+      'kind remove'
+      'name name'
+      'qty price'
+      'total total';
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .item-kind {
+    grid-area: kind;
+  }
+
+  .item-name {
+    grid-area: name;
+  }
+
+  .item-qty {
+    grid-area: qty;
+  }
+
+  .item-price {
+    grid-area: price;
+  }
+
+  .item-total {
+    grid-area: total;
+    padding-top: 2px;
+  }
+
+  .item-row .btn-icon {
+    grid-area: remove;
+    justify-self: end;
+  }
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--surface-alt);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.total-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.92rem;
+}
+
+.total-line.grand {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.actions {
+  position: sticky;
+  bottom: calc(var(--bottom-nav-h) + 8px);
+  padding: 10px 0;
+}
+
+@media (min-width: 900px) {
+  .actions {
+    position: static;
+  }
+}

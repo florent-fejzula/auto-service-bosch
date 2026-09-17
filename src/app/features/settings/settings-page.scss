@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+.lang-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.signed-in {
+  text-align: center;
+  padding-bottom: 8px;
+}

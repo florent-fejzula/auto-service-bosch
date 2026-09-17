@@ -1,0 +1,91 @@
+<div class="page">
+  <div class="page-head">
+    <h1>{{ t('settings.title') }}</h1>
+  </div>
+
+  <section class="card card-pad stack">
+    <div class="field">
+      <span class="label">{{ t('settings.uiLanguage') }}</span>
+      <div class="lang-row">
+        @for (lang of langs; track lang) {
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="i18n.lang() === lang"
+            (click)="setUiLang(lang)"
+          >
+            {{ langLabels[lang] }}
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <form class="card card-pad stack" (ngSubmit)="save()">
+    <div>
+      <h2>{{ t('settings.shop') }}</h2>
+      <p class="hint">{{ t('settings.printedHint') }}</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="shopName">{{ t('settings.shopName') }}</label>
+      <input id="shopName" class="input" name="shopName" [(ngModel)]="name" />
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label class="label" for="shopPhone">{{ t('settings.phone') }}</label>
+        <input id="shopPhone" class="input" name="shopPhone" type="tel" [(ngModel)]="phone" />
+      </div>
+      <div class="field">
+        <label class="label" for="shopAddress">{{ t('settings.address') }}</label>
+        <input id="shopAddress" class="input" name="shopAddress" [(ngModel)]="address" />
+      </div>
+      <div class="field">
+        <label class="label" for="currency">{{ t('settings.currency') }}</label>
+        <input id="currency" class="input" name="currency" [(ngModel)]="currency" />
+      </div>
+      <div class="field">
+        <label class="label" for="months">{{ t('settings.guaranteeMonths') }}</label>
+        <input
+          id="months"
+          class="input input-num"
+          name="months"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="60"
+          [(ngModel)]="guaranteeMonths"
+        />
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div>
+      <h2>{{ t('settings.footerNote') }}</h2>
+      <p class="hint">{{ t('client.languageHint') }}</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="fsq">{{ langLabels['sq'] }}</label>
+      <textarea id="fsq" class="textarea" name="fsq" rows="2" [(ngModel)]="footerSq"></textarea>
+    </div>
+    <div class="field">
+      <label class="label" for="fmk">{{ langLabels['mk'] }}</label>
+      <textarea id="fmk" class="textarea" name="fmk" rows="2" [(ngModel)]="footerMk"></textarea>
+    </div>
+    <div class="field">
+      <label class="label" for="fen">{{ langLabels['en'] }}</label>
+      <textarea id="fen" class="textarea" name="fen" rows="2" [(ngModel)]="footerEn"></textarea>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-primary" type="submit" [disabled]="busy()">
+        {{ busy() ? t('common.saving') : t('common.save') }}
+      </button>
+    </div>
+  </form>
+
+  <p class="small muted signed-in">{{ auth.user()?.email }}</p>
+</div>

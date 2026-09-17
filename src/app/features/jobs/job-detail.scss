@@ -1,0 +1,62 @@
+:host {
+  display: block;
+}
+
+.page-head .row {
+  gap: 10px;
+}
+
+.strong-link {
+  font-weight: 650;
+  font-size: 1.05rem;
+}
+
+.body-text {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.internal {
+  background: var(--surface-alt);
+}
+
+.guarantee {
+  border-color: var(--brand-tint);
+  background: #fbfcff;
+}
+
+.guarantee .body-text {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.strong {
+  font-weight: 650;
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--surface-alt);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.total-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.92rem;
+}
+
+.total-line.grand {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.danger-zone {
+  padding-top: 4px;
+}

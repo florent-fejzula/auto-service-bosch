@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+.offline-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 8px 14px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  border-bottom: 1px solid #f0dcb8;
+}

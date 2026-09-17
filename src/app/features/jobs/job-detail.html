@@ -1,0 +1,157 @@
+@let job = this.job();
+
+<div class="page">
+  @if (job) {
+    <div class="page-head">
+      <div>
+        <div class="row row-wrap">
+          <h1 class="mono">{{ job.number }}</h1>
+          <span class="badge" [class]="'badge-' + job.status">{{ statusLabel(job.status) }}</span>
+          @if (isUnderGuarantee(job)) {
+            <span class="badge badge-guarantee">{{ t('job.underGuarantee') }}</span>
+          } @else if (job.status === 'done' && job.guaranteeUntil) {
+            <span class="badge">{{ t('job.guaranteeExpired') }}</span>
+          }
+        </div>
+        <p class="page-sub">
+          {{ t('job.agreedAt') }}: {{ formatDate(job.agreedAt) }}
+          @if (job.doneAt) {
+            · {{ t('job.doneAt') }}: {{ formatDate(job.doneAt) }}
+          }
+        </p>
+      </div>
+
+      <div class="row row-wrap">
+        <a class="btn btn-sm" [routerLink]="['/jobs', job.id, 'edit']">{{ t('common.edit') }}</a>
+        <a class="btn btn-sm" [routerLink]="['/jobs', job.id, 'print']">{{ t('common.print') }}</a>
+        @if (job.status === 'agreed') {
+          <button class="btn btn-sm btn-primary" type="button" (click)="markDone(job)">
+            {{ t('job.markDone') }}
+          </button>
+        } @else if (job.status === 'done') {
+          <button class="btn btn-sm" type="button" (click)="reopen(job)">
+            {{ t('job.reopen') }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- client + vehicle ---------------------------------------------------- -->
+    <section class="grid-2">
+      <div class="card card-pad stack-sm">
+        <span class="label">{{ t('job.client') }}</span>
+        <a class="strong-link" [routerLink]="['/clients', job.clientId]">{{ job.clientName }}</a>
+        @if (job.clientPhone) {
+          <a class="small" href="tel:{{ job.clientPhone }}">{{ job.clientPhone }}</a>
+        }
+      </div>
+
+      <div class="card card-pad stack-sm">
+        <span class="label">{{ t('job.vehicle') }}</span>
+        <div class="row">
+          <span class="plate">{{ job.plate || '—' }}</span>
+          <strong>{{ job.vehicleLabel }}</strong>
+        </div>
+        <span class="small muted">{{ t('job.odometer') }}: {{ formatKm(job.odometerKm) }}</span>
+      </div>
+    </section>
+
+    <!-- what was reported / done -------------------------------------------- -->
+    <section class="grid-2">
+      <div class="card card-pad stack-sm">
+        <span class="label">{{ t('job.complaint') }}</span>
+        <p class="body-text">{{ job.complaint || '—' }}</p>
+      </div>
+      <div class="card card-pad stack-sm">
+        <span class="label">{{ t('job.workDone') }}</span>
+        <p class="body-text">{{ job.workDone || '—' }}</p>
+      </div>
+    </section>
+
+    @if (job.note) {
+      <section class="card card-pad stack-sm internal">
+        <span class="label">{{ t('job.note') }}</span>
+        <p class="body-text">{{ job.note }}</p>
+      </section>
+    }
+
+    <!-- items ---------------------------------------------------------------- -->
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ t('job.items') }}</h2>
+      </div>
+
+      @if (job.items.length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ t('job.item.name') }}</th>
+                <th>{{ t('job.status') }}</th>
+                <th class="num">{{ t('job.item.qty') }}</th>
+                <th class="num">{{ t('job.item.unitPrice') }}</th>
+                <th class="num">{{ t('job.item.total') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of job.items; track item.id) {
+                <tr>
+                  <td>{{ item.name }}</td>
+                  <td>
+                    <span class="badge">
+                      {{ item.kind === 'part' ? t('job.item.part') : t('job.item.labor') }}
+                    </span>
+                  </td>
+                  <td class="num">{{ item.qty }}</td>
+                  <td class="num">{{ money(item.unitPrice, job.currency) }}</td>
+                  <td class="num amount">{{ money(item.total, job.currency) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="totals">
+          <div class="total-line">
+            <span class="muted">{{ t('job.partsTotal') }}</span>
+            <span class="amount">{{ money(job.partsTotal, job.currency) }}</span>
+          </div>
+          <div class="total-line">
+            <span class="muted">{{ t('job.laborTotal') }}</span>
+            <span class="amount">{{ money(job.laborTotal, job.currency) }}</span>
+          </div>
+          <div class="total-line grand">
+            <span>{{ t('job.grandTotal') }}</span>
+            <span class="amount">{{ money(job.total, job.currency) }}</span>
+          </div>
+        </div>
+      } @else {
+        <p class="empty">{{ t('job.noItems') }}</p>
+      }
+    </section>
+
+    <!-- guarantee ------------------------------------------------------------ -->
+    <section class="card card-pad stack-sm guarantee">
+      <span class="label">{{ t('print.guaranteeTitle') }}</span>
+      <p class="body-text">{{ guaranteeText(job) }}</p>
+      @if (job.guaranteeUntil) {
+        <p class="strong">{{ t('job.guaranteeUntil') }}: {{ formatDate(job.guaranteeUntil) }}</p>
+      }
+    </section>
+
+    <div class="row row-wrap danger-zone">
+      @if (job.status !== 'cancelled') {
+        <button class="btn btn-sm btn-danger" type="button" (click)="cancel(job)">
+          {{ t('job.cancel') }}
+        </button>
+      }
+      <button class="btn btn-sm btn-danger" type="button" (click)="remove(job)">
+        {{ t('common.delete') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="empty">{{ t('common.loading') }}</p>
+  } @else {
+    <p class="empty">{{ t('common.noResults') }}</p>
+  }
+</div>
