@@ -120,6 +120,16 @@
             <span class="muted">{{ t('job.laborTotal') }}</span>
             <span class="amount">{{ money(job.laborTotal, job.currency) }}</span>
           </div>
+          @if (job.discountAmount > 0) {
+            <div class="total-line">
+              <span class="muted">{{ t('job.subtotal') }}</span>
+              <span class="amount">{{ money(job.subtotal, job.currency) }}</span>
+            </div>
+            <div class="total-line">
+              <span class="muted">{{ discountLabel(job) }}</span>
+              <span class="amount discount-amount">−{{ money(job.discountAmount, job.currency) }}</span>
+            </div>
+          }
           <div class="total-line grand">
             <span>{{ t('job.grandTotal') }}</span>
             <span class="amount">{{ money(job.total, job.currency) }}</span>

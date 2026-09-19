@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
 import type { Job } from '../../core/models/models';
@@ -12,6 +12,7 @@ import { formatDate, formatKm, formatMoney } from '../../core/utils/format';
   imports: [RouterLink],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobDetail {
   readonly id = input.required<string>();
@@ -38,6 +39,12 @@ export class JobDetail {
 
   protected guaranteeText(job: Job): string {
     return this.t('print.guaranteeClause', { period: this.i18n.months(job.guaranteeMonths) });
+  }
+
+  /** "Rabat (10%)" when it was entered as a percentage, otherwise just "Rabat". */
+  protected discountLabel(job: Job): string {
+    const base = this.t('job.discount');
+    return job.discountType === 'percent' ? `${base} (${job.discountValue}%)` : base;
   }
 
   protected async markDone(job: Job): Promise<void> {

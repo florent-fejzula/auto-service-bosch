@@ -18,7 +18,7 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore';
 import { injectFirestore } from '../firebase';
-import type { Job, JobItem, JobItemKind, JobStatus, Lang } from '../models/models';
+import type { DiscountType, Job, JobItem, JobItemKind, JobStatus, Lang } from '../models/models';
 import { addMonths } from '../utils/format';
 import { Clients } from './clients';
 import { liveDoc, liveQuery, type Live } from './live-query';
@@ -34,6 +34,8 @@ export interface JobInput {
   note: string;
   odometerKm: number | null;
   items: JobItem[];
+  discountType: DiscountType;
+  discountValue: number;
   /** Date the car was received; defaults to today for a new job. */
   agreedAt: Date;
 }
@@ -57,6 +59,9 @@ export const EMPTY_FILTERS: JobFilters = {
 export interface Totals {
   partsTotal: number;
   laborTotal: number;
+  /** partsTotal + laborTotal, before any discount. */
+  subtotal: number;
+  discountAmount: number;
   total: number;
 }
 
@@ -66,7 +71,22 @@ export function lineTotal(item: Pick<JobItem, 'qty' | 'unitPrice'>): number {
   return round2((item.qty || 0) * (item.unitPrice || 0));
 }
 
-export function computeTotals(items: readonly JobItem[]): Totals {
+/**
+ * The currency amount a discount actually removes. Clamped to [0, subtotal] so
+ * a mistyped value (110%, or a flat amount bigger than the bill) can never
+ * push the total negative — worst case the job becomes free, never a refund.
+ */
+export function computeDiscount(subtotal: number, type: DiscountType, value: number): number {
+  if (!value || value <= 0 || subtotal <= 0) return 0;
+  const raw = type === 'percent' ? (subtotal * value) / 100 : value;
+  return round2(Math.min(Math.max(raw, 0), subtotal));
+}
+
+export function computeTotals(
+  items: readonly JobItem[],
+  discountType: DiscountType = 'amount',
+  discountValue = 0,
+): Totals {
   let partsTotal = 0;
   let laborTotal = 0;
   for (const item of items) {
@@ -74,10 +94,16 @@ export function computeTotals(items: readonly JobItem[]): Totals {
     if (item.kind === 'part') partsTotal += total;
     else laborTotal += total;
   }
+  partsTotal = round2(partsTotal);
+  laborTotal = round2(laborTotal);
+  const subtotal = round2(partsTotal + laborTotal);
+  const discountAmount = computeDiscount(subtotal, discountType, discountValue);
   return {
-    partsTotal: round2(partsTotal),
-    laborTotal: round2(laborTotal),
-    total: round2(partsTotal + laborTotal),
+    partsTotal,
+    laborTotal,
+    subtotal,
+    discountAmount,
+    total: round2(subtotal - discountAmount),
   };
 }
 
@@ -108,6 +134,13 @@ export function toJob(id: string, data: DocumentData): Job {
     })),
     partsTotal: (data['partsTotal'] as number) ?? 0,
     laborTotal: (data['laborTotal'] as number) ?? 0,
+    // Fall back to parts+labour for jobs written before discounts existed.
+    subtotal:
+      (data['subtotal'] as number) ??
+      round2(((data['partsTotal'] as number) ?? 0) + ((data['laborTotal'] as number) ?? 0)),
+    discountType: (data['discountType'] as DiscountType) ?? 'amount',
+    discountValue: (data['discountValue'] as number) ?? 0,
+    discountAmount: (data['discountAmount'] as number) ?? 0,
     total: (data['total'] as number) ?? 0,
     currency: (data['currency'] as string) ?? '',
     guaranteeMonths: (data['guaranteeMonths'] as number) ?? 1,
@@ -197,7 +230,7 @@ export class Jobs {
 
   async create(input: JobInput): Promise<string> {
     const snapshot = this.snapshotOf(input);
-    const totals = computeTotals(input.items);
+    const totals = computeTotals(input.items, input.discountType, input.discountValue);
     const agreedAt = Timestamp.fromDate(input.agreedAt);
     const number = await this.nextNumber(input.agreedAt.getFullYear());
 
@@ -211,6 +244,8 @@ export class Jobs {
       odometerKm: input.odometerKm,
       items: input.items.map(normalizeItem),
       ...totals,
+      discountType: input.discountType,
+      discountValue: input.discountValue || 0,
       currency: this.settings.currency(),
       guaranteeMonths: this.settings.guaranteeMonths(),
       agreedAt,
@@ -225,7 +260,7 @@ export class Jobs {
   }
 
   async update(id: string, input: JobInput): Promise<void> {
-    const totals = computeTotals(input.items);
+    const totals = computeTotals(input.items, input.discountType, input.discountValue);
     await updateDoc(doc(this.ref, id), {
       ...this.snapshotOf(input),
       complaint: input.complaint.trim(),
@@ -234,6 +269,8 @@ export class Jobs {
       odometerKm: input.odometerKm,
       items: input.items.map(normalizeItem),
       ...totals,
+      discountType: input.discountType,
+      discountValue: input.discountValue || 0,
       agreedAt: Timestamp.fromDate(input.agreedAt),
       updatedAt: serverTimestamp(),
     });

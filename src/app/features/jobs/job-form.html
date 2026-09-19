@@ -242,6 +242,37 @@
           }
         </div>
 
+        <div class="discount-row row row-wrap">
+          <label class="label" for="discountType">{{ t('job.discount') }}</label>
+          <select
+            id="discountType"
+            class="select discount-type"
+            name="discountType"
+            [ngModel]="discountType()"
+            (ngModelChange)="setDiscountType($event)"
+          >
+            @for (dt of discountTypes; track dt) {
+              <option [ngValue]="dt">{{ discountTypeLabel(dt) }}</option>
+            }
+          </select>
+          <div class="discount-value-wrap">
+            <input
+              class="input input-num"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              [attr.max]="discountType() === 'percent' ? 100 : null"
+              step="1"
+              [attr.aria-label]="t('job.discount')"
+              [value]="discountValue()"
+              (input)="setDiscountValue($any($event.target).value)"
+            />
+            <span class="discount-suffix" aria-hidden="true">
+              {{ discountType() === 'percent' ? '%' : currencyCode() }}
+            </span>
+          </div>
+        </div>
+
         <div class="totals">
           <div class="total-line">
             <span class="muted">{{ t('job.partsTotal') }}</span>
@@ -251,6 +282,16 @@
             <span class="muted">{{ t('job.laborTotal') }}</span>
             <span class="amount">{{ money(totals().laborTotal) }}</span>
           </div>
+          @if (totals().discountAmount > 0) {
+            <div class="total-line">
+              <span class="muted">{{ t('job.subtotal') }}</span>
+              <span class="amount">{{ money(totals().subtotal) }}</span>
+            </div>
+            <div class="total-line">
+              <span class="muted">{{ discountLineLabel() }}</span>
+              <span class="amount discount-amount">−{{ money(totals().discountAmount) }}</span>
+            </div>
+          }
           <div class="total-line grand">
             <span>{{ t('job.grandTotal') }}</span>
             <span class="amount">{{ money(totals().total) }}</span>

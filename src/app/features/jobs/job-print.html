@@ -21,6 +21,7 @@
     {{ t('common.print') }}
   </button>
 </div>
+<p class="pdf-hint no-print">{{ t('print.saveAsPdfHint') }}</p>
 
 @if (job) {
   <article class="sheet">
@@ -37,6 +38,11 @@
           }
         </div>
       </div>
+
+      <div class="logo-mark">
+        <img ngSrc="logo.png" width="480" height="216" alt="" />
+      </div>
+
       <div class="doc-id">
         <div class="doc-title">{{ d('print.workOrder') }}</div>
         <div class="doc-number">{{ d('print.number') }} {{ job.number }}</div>
@@ -163,6 +169,16 @@
             <tr>
               <td>{{ d('print.labor') }}</td>
               <td class="num">{{ money(job.laborTotal, job.currency) }}</td>
+            </tr>
+          }
+          @if (job.discountAmount > 0) {
+            <tr>
+              <td>{{ d('job.subtotal') }}</td>
+              <td class="num">{{ money(job.subtotal, job.currency) }}</td>
+            </tr>
+            <tr>
+              <td>{{ discountLabel(job) }}</td>
+              <td class="num">−{{ money(job.discountAmount, job.currency) }}</td>
             </tr>
           }
           <tr class="grand">

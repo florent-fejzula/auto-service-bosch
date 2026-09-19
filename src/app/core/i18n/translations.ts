@@ -125,6 +125,10 @@ export const sq = {
   'job.noItems': 'Ende nuk ka pjesë as punë të shtuar.',
   'job.partsTotal': 'Pjesët',
   'job.laborTotal': 'Puna',
+  'job.subtotal': 'Nëntotali',
+  'job.discount': 'Rabat',
+  'job.discountType.amount': 'Vlerë fikse',
+  'job.discountType.percent': 'Përqindje',
   'job.grandTotal': 'Totali',
   'job.agreedAt': 'Data e pranimit',
   'job.doneAt': 'Data e dorëzimit',
@@ -178,6 +182,8 @@ export const sq = {
   'print.shopSignature': 'Nënshkrimi i servisit',
   'print.printedOn': 'Printuar më {date}',
   'print.language': 'Gjuha e dokumentit',
+  'print.saveAsPdfHint':
+    'Për ta ruajtur si PDF, zgjidh "Save as PDF" si printer, pastaj dërgoje me WhatsApp.',
 
   'settings.title': 'Cilësimet',
   'settings.shop': 'Të dhënat e servisit',
@@ -310,6 +316,10 @@ export const mk: Record<TranslationKey, string> = {
   'job.noItems': 'Сè уште нема додадено делови ниту работа.',
   'job.partsTotal': 'Делови',
   'job.laborTotal': 'Работа',
+  'job.subtotal': 'Меѓузбир',
+  'job.discount': 'Попуст',
+  'job.discountType.amount': 'Фиксен износ',
+  'job.discountType.percent': 'Процент',
   'job.grandTotal': 'Вкупно',
   'job.agreedAt': 'Датум на прием',
   'job.doneAt': 'Датум на предавање',
@@ -363,6 +373,8 @@ export const mk: Record<TranslationKey, string> = {
   'print.shopSignature': 'Потпис на сервисот',
   'print.printedOn': 'Печатено на {date}',
   'print.language': 'Јазик на документот',
+  'print.saveAsPdfHint':
+    'За да го зачувате како PDF, изберете "Save as PDF" како печатач, па испратете го преку WhatsApp.',
 
   'settings.title': 'Поставки',
   'settings.shop': 'Податоци за сервисот',
@@ -495,6 +507,10 @@ export const en: Record<TranslationKey, string> = {
   'job.noItems': 'No parts or labour added yet.',
   'job.partsTotal': 'Parts',
   'job.laborTotal': 'Labour',
+  'job.subtotal': 'Subtotal',
+  'job.discount': 'Discount',
+  'job.discountType.amount': 'Fixed amount',
+  'job.discountType.percent': 'Percent',
   'job.grandTotal': 'Total',
   'job.agreedAt': 'Received on',
   'job.doneAt': 'Handed over on',
@@ -547,6 +563,8 @@ export const en: Record<TranslationKey, string> = {
   'print.shopSignature': "Service's signature",
   'print.printedOn': 'Printed on {date}',
   'print.language': 'Document language',
+  'print.saveAsPdfHint':
+    'To save as PDF, choose "Save as PDF" as the printer, then send it over WhatsApp.',
 
   'settings.title': 'Settings',
   'settings.shop': 'Shop details',

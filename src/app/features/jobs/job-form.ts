@@ -1,8 +1,16 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
-import type { JobItem, JobItemKind } from '../../core/models/models';
+import { DISCOUNT_TYPES, type DiscountType, type JobItem, type JobItemKind } from '../../core/models/models';
 import { Clients } from '../../core/services/clients';
 import { Jobs, computeTotals, lineTotal } from '../../core/services/jobs';
 import { Parts } from '../../core/services/parts';
@@ -19,6 +27,7 @@ const newItemId = () => globalThis.crypto?.randomUUID?.() ?? `i${Date.now()}-${f
   imports: [FormsModule, RouterLink],
   templateUrl: './job-form.html',
   styleUrl: './job-form.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobForm {
   readonly id = input<string>();
@@ -44,6 +53,9 @@ export class JobForm {
   protected readonly workDone = signal('');
   protected readonly note = signal('');
   protected readonly items = signal<JobItem[]>([]);
+  protected readonly discountType = signal<DiscountType>('amount');
+  protected readonly discountValue = signal(0);
+  protected readonly discountTypes = DISCOUNT_TYPES;
 
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
@@ -79,6 +91,8 @@ export class JobForm {
       this.workDone.set(job.workDone);
       this.note.set(job.note);
       this.items.set(job.items.map((item) => ({ ...item })));
+      this.discountType.set(job.discountType);
+      this.discountValue.set(job.discountValue);
     });
 
     // Switching client invalidates a car that belongs to someone else.
@@ -89,7 +103,9 @@ export class JobForm {
   }
 
   protected readonly clientVehicles = computed(() => this.vehicles.forClient(this.clientId()));
-  protected readonly totals = computed(() => computeTotals(this.items()));
+  protected readonly totals = computed(() =>
+    computeTotals(this.items(), this.discountType(), this.discountValue()),
+  );
 
   protected readonly partSuggestions = computed(() =>
     this.parts.all().filter((p) => p.kind === 'part'),
@@ -105,9 +121,35 @@ export class JobForm {
     return formatMoney(amount, this.settings.currency());
   }
 
+  protected currencyCode(): string {
+    return this.settings.currency();
+  }
+
   protected rowTotal(item: JobItem): string {
     return this.money(lineTotal(item));
   }
+
+  // --- discount ---------------------------------------------------------------
+
+  /** Switching type resets the value — "500" as a % would be meaningless. */
+  protected setDiscountType(type: DiscountType): void {
+    this.discountType.set(type);
+    this.discountValue.set(0);
+  }
+
+  protected setDiscountValue(value: string): void {
+    this.discountValue.set(Math.max(0, Number(value) || 0));
+  }
+
+  protected discountTypeLabel(type: DiscountType): string {
+    return this.t(type === 'percent' ? 'job.discountType.percent' : 'job.discountType.amount');
+  }
+
+  /** "Rabat (10%)" when entered as a percentage, otherwise just "Rabat". */
+  protected readonly discountLineLabel = computed(() => {
+    const base = this.t('job.discount');
+    return this.discountType() === 'percent' ? `${base} (${this.discountValue()}%)` : base;
+  });
 
   // --- items ----------------------------------------------------------------
 
@@ -190,6 +232,8 @@ export class JobForm {
       note: this.note(),
       odometerKm: this.odometer(),
       items: this.items().filter((item) => item.name.trim()),
+      discountType: this.discountType(),
+      discountValue: this.discountValue(),
       agreedAt: fromDateInput(this.agreedText()) ?? new Date(),
     };
 

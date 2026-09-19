@@ -44,6 +44,11 @@ export type JobStatus = 'agreed' | 'done' | 'cancelled';
 
 export const JOB_STATUSES: readonly JobStatus[] = ['agreed', 'done', 'cancelled'] as const;
 
+/** A discount is either a flat currency amount or a percentage of the subtotal. */
+export type DiscountType = 'amount' | 'percent';
+
+export const DISCOUNT_TYPES: readonly DiscountType[] = ['amount', 'percent'] as const;
+
 export type JobItemKind = 'part' | 'labor';
 
 export interface JobItem {
@@ -92,6 +97,14 @@ export interface Job {
   items: JobItem[];
   partsTotal: number;
   laborTotal: number;
+  /** partsTotal + laborTotal, before any discount. */
+  subtotal: number;
+  discountType: DiscountType;
+  /** As entered: a percent (0–100) or a currency amount, depending on discountType. */
+  discountValue: number;
+  /** The actual currency amount subtracted — always between 0 and subtotal. */
+  discountAmount: number;
+  /** subtotal − discountAmount. What the client actually pays. */
   total: number;
   currency: string;
 

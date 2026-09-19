@@ -42,7 +42,11 @@
 
 @media (max-width: 860px) {
   .item-row {
-    grid-template-columns: minmax(0, 1fr) 40px;
+    /* The 2nd column is shared by the delete icon (row 1) and the price
+       input (row 3) — it must be wide enough for a 4-5 digit price, not
+       just the icon. The icon itself stays 40px via .btn-icon and just
+       right-aligns within the extra space. */
+    grid-template-columns: minmax(0, 1fr) minmax(90px, 130px);
     grid-template-areas:
       'kind remove'
       'name name'
@@ -79,6 +83,35 @@
   }
 }
 
+.discount-row {
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+
+.discount-type {
+  width: auto;
+  min-width: 150px;
+}
+
+.discount-value-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.discount-value-wrap .input {
+  width: 110px;
+  padding-right: 36px;
+}
+
+.discount-suffix {
+  position: absolute;
+  right: 10px;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
 .totals {
   display: flex;
   flex-direction: column;
@@ -100,6 +133,10 @@
   border-top: 1px solid var(--line-strong);
   font-size: 1.05rem;
   font-weight: 700;
+}
+
+.discount-amount {
+  color: var(--danger);
 }
 
 .actions {

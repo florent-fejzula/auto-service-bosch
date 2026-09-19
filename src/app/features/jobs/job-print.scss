@@ -31,6 +31,13 @@
   font-size: 0.9rem;
 }
 
+.pdf-hint {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  padding: 6px 14px 0;
+}
+
 /* --- the sheet ------------------------------------------------------------ */
 
 .sheet {
@@ -61,10 +68,10 @@
 }
 
 .sheet-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
   padding-bottom: 10px;
   border-bottom: 2px solid #111;
 }
@@ -82,9 +89,27 @@
   margin-top: 2px;
 }
 
+/* The shop's own mark, centered between the letterhead and the doc number —
+   matching where a printed invoice usually carries its logo. */
+.logo-mark {
+  display: flex;
+  justify-content: center;
+}
+
+.logo-mark img {
+  height: 16mm;
+  width: auto;
+  display: block;
+}
+
+@media (max-width: 230mm) {
+  .logo-mark img {
+    height: 12mm;
+  }
+}
+
 .doc-id {
   text-align: right;
-  flex: none;
 }
 
 .doc-title {
