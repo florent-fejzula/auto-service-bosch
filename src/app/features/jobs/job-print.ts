@@ -17,6 +17,7 @@ import type { TranslationKey } from '../../core/i18n/translations';
 import { LANGS, LANG_LABELS, type Job, type Lang } from '../../core/models/models';
 import { Jobs } from '../../core/services/jobs';
 import { Settings } from '../../core/services/settings';
+import { Toasts } from '../../core/services/toasts';
 import { formatDate, formatKm, formatMoney } from '../../core/utils/format';
 
 /**
@@ -35,10 +36,13 @@ import { formatDate, formatKm, formatMoney } from '../../core/utils/format';
 })
 export class JobPrint {
   readonly id = input.required<string>();
+  /** Set on the URL by print()'s iOS escape hatch; see there for why. */
+  readonly autoprint = input<string>();
 
   private readonly jobs = inject(Jobs);
   private readonly i18n = inject(I18n);
   private readonly titleService = inject(Title);
+  private readonly toasts = inject(Toasts);
   protected readonly settings = inject(Settings);
   protected readonly t = inject(I18n).t;
 
@@ -58,12 +62,13 @@ export class JobPrint {
     () => this.override() ?? this.job()?.clientLanguage ?? this.i18n.lang(),
   );
 
-  /**
-   * A meaningful page title becomes the suggested filename when the client
-   * chooses "Save as PDF" in the browser's print dialog — so it lands as
-   * "WORK ORDER 2026-0001 — Name.pdf" rather than the app's generic title.
-   */
+  /** Guards the effect below from re-firing once autoprint has already run. */
+  private autoprinted = false;
+
   constructor() {
+    // A meaningful page title becomes the suggested filename when the client
+    // chooses "Save as PDF" in the browser's print dialog — so it lands as
+    // "WORK ORDER 2026-0001 — Name.pdf" rather than the app's generic title.
     effect(() => {
       const job = this.job();
       this.titleService.setTitle(
@@ -71,6 +76,15 @@ export class JobPrint {
       );
     });
     inject(DestroyRef).onDestroy(() => this.titleService.setTitle(this.i18n.t('app.title')));
+
+    // See print() — this tab was opened specifically to run the print dialog
+    // once the sheet has rendered, then the flag is scrubbed from the URL.
+    effect(() => {
+      if (this.autoprint() !== '1' || !this.job() || this.autoprinted) return;
+      this.autoprinted = true;
+      history.replaceState(null, '', window.location.pathname);
+      setTimeout(() => window.print(), 250);
+    });
   }
 
   protected setLang(lang: Lang): void {
@@ -116,7 +130,23 @@ export class JobPrint {
     return job.discountType === 'percent' ? `${base} (${job.discountValue}%)` : base;
   }
 
+  /**
+   * A web app installed to an iPhone's Home Screen runs with no Safari chrome
+   * at all — there is nothing to host a print/share sheet, so window.print()
+   * silently does nothing there (a known, long-standing WebKit limitation;
+   * it works fine in an ordinary Safari tab). `navigator.standalone` is the
+   * iOS-only flag for "launched from the Home Screen icon". In that case,
+   * reopen this same page with window.open(): iOS hands that off to a real
+   * Safari tab even for a same-origin URL, and print works normally there.
+   */
   protected print(): void {
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    if (nav.standalone) {
+      const url = `${window.location.pathname}?autoprint=1`;
+      const opened = window.open(url, '_blank');
+      if (!opened) this.toasts.error(this.t('print.popupBlocked'));
+      return;
+    }
     window.print();
   }
 }

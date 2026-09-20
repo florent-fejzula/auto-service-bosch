@@ -184,6 +184,7 @@ export const sq = {
   'print.language': 'Gjuha e dokumentit',
   'print.saveAsPdfHint':
     'Për ta ruajtur si PDF, zgjidh "Save as PDF" si printer, pastaj dërgoje me WhatsApp.',
+  'print.popupBlocked': 'Shfletuesi bllokoi hapjen e faqes. Hape këtë faqe drejtpërdrejt në Safari.',
 
   'settings.title': 'Cilësimet',
   'settings.shop': 'Të dhënat e servisit',
@@ -375,6 +376,8 @@ export const mk: Record<TranslationKey, string> = {
   'print.language': 'Јазик на документот',
   'print.saveAsPdfHint':
     'За да го зачувате како PDF, изберете "Save as PDF" како печатач, па испратете го преку WhatsApp.',
+  'print.popupBlocked':
+    'Прелистувачот го блокираше отворањето на страницата. Отворете ја оваа страница директно во Safari.',
 
   'settings.title': 'Поставки',
   'settings.shop': 'Податоци за сервисот',
@@ -565,6 +568,7 @@ export const en: Record<TranslationKey, string> = {
   'print.language': 'Document language',
   'print.saveAsPdfHint':
     'To save as PDF, choose "Save as PDF" as the printer, then send it over WhatsApp.',
+  'print.popupBlocked': 'The browser blocked opening the page. Open this page directly in Safari instead.',
 
   'settings.title': 'Settings',
   'settings.shop': 'Shop details',
