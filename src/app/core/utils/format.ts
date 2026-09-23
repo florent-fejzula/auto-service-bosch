@@ -92,3 +92,18 @@ export function startOfMonth(date = new Date()): Date {
 export function foldText(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
+
+/**
+ * Parses a number typed with either "," or "." as the decimal separator —
+ * money in this app is displayed the "," way (see formatMoney's de-DE
+ * locale), and a phone's own keyboard may offer only one of the two. Returns
+ * null for an empty or not-yet-complete string ("", "-", "4,") rather than 0,
+ * so a live re-render never snaps the field back to "0" while someone is
+ * mid-way through typing a decimal.
+ */
+export function parseDecimal(value: string): number | null {
+  const normalized = value.trim().replace(',', '.');
+  if (!normalized) return null;
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}

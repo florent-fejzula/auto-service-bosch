@@ -23,7 +23,7 @@
 
 .item-row {
   display: grid;
-  grid-template-columns: 78px minmax(0, 1fr) 72px 110px 110px 40px;
+  grid-template-columns: 78px minmax(0, 1fr) 72px 110px 110px 76px;
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
@@ -34,10 +34,43 @@
   justify-self: start;
 }
 
+.item-name-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-discount-tag {
+  font-size: 0.78rem;
+  color: var(--danger);
+}
+
 .item-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   text-align: right;
   white-space: nowrap;
   font-size: 0.92rem;
+}
+
+.item-total-gross {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: end;
+}
+
+.item-actions .btn-icon.active {
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 @media (max-width: 860px) {
@@ -60,7 +93,7 @@
     grid-area: kind;
   }
 
-  .item-name {
+  .item-name-wrap {
     grid-area: name;
   }
 
@@ -77,15 +110,14 @@
     padding-top: 2px;
   }
 
-  .item-row .btn-icon {
+  .item-actions {
     grid-area: remove;
-    justify-self: end;
   }
 }
 
 .discount-row {
   padding: 12px 16px;
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   background: var(--surface-alt);
 }
 
@@ -143,10 +175,21 @@
   position: sticky;
   bottom: calc(var(--bottom-nav-h) + 8px);
   padding: 10px 0;
+  margin: 0 -14px;
+  padding-left: 14px;
+  padding-right: 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
 
 @media (min-width: 900px) {
   .actions {
     position: static;
+    margin: 0;
+    padding: 10px 0;
+    background: none;
+    border-top: 0;
+    box-shadow: none;
   }
 }

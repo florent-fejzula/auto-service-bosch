@@ -115,7 +115,12 @@
             @for (item of parts(); track item.id; let i = $index) {
               <tr>
                 <td class="idx">{{ i + 1 }}</td>
-                <td>{{ item.name }}</td>
+                <td>
+                  {{ item.name }}
+                  @if (item.discountValue > 0) {
+                    <div class="item-disc-note">{{ itemDiscountLabel(item) }}</div>
+                  }
+                </td>
                 <td class="num">{{ item.qty }}</td>
                 <td class="num">{{ money(item.unitPrice, job.currency) }}</td>
                 <td class="num">{{ money(item.total, job.currency) }}</td>
@@ -144,7 +149,12 @@
             @for (item of labor(); track item.id; let i = $index) {
               <tr>
                 <td class="idx">{{ i + 1 }}</td>
-                <td>{{ item.name }}</td>
+                <td>
+                  {{ item.name }}
+                  @if (item.discountValue > 0) {
+                    <div class="item-disc-note">{{ itemDiscountLabel(item) }}</div>
+                  }
+                </td>
                 <td class="num">{{ item.qty }}</td>
                 <td class="num">{{ money(item.unitPrice, job.currency) }}</td>
                 <td class="num">{{ money(item.total, job.currency) }}</td>
@@ -177,7 +187,7 @@
               <td class="num">{{ money(job.subtotal, job.currency) }}</td>
             </tr>
             <tr>
-              <td>{{ discountLabel(job) }}</td>
+              <td>{{ d('job.discount') }}</td>
               <td class="num">−{{ money(job.discountAmount, job.currency) }}</td>
             </tr>
           }

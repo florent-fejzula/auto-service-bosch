@@ -58,7 +58,13 @@ export interface JobItem {
   name: string;
   qty: number;
   unitPrice: number;
-  /** qty * unitPrice, stored so the document is self-contained. */
+  /** Discount on this line alone — each part/labour line can differ. */
+  discountType: DiscountType;
+  /** As entered: a percent (0–100) or a currency amount, depending on discountType. */
+  discountValue: number;
+  /** The currency amount this line's discount actually removes — between 0 and qty*unitPrice. */
+  discountAmount: number;
+  /** (qty * unitPrice) − discountAmount, stored so the document is self-contained. */
   total: number;
 }
 
@@ -97,12 +103,9 @@ export interface Job {
   items: JobItem[];
   partsTotal: number;
   laborTotal: number;
-  /** partsTotal + laborTotal, before any discount. */
+  /** partsTotal + laborTotal, before any line discounts. */
   subtotal: number;
-  discountType: DiscountType;
-  /** As entered: a percent (0–100) or a currency amount, depending on discountType. */
-  discountValue: number;
-  /** The actual currency amount subtracted — always between 0 and subtotal. */
+  /** Sum of every line's own discountAmount. */
   discountAmount: number;
   /** subtotal − discountAmount. What the client actually pays. */
   total: number;

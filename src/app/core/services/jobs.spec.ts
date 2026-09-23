@@ -9,14 +9,17 @@ const item = (over: Partial<JobItem>): JobItem => ({
   name: 'part',
   qty: 1,
   unitPrice: 0,
+  discountType: 'amount',
+  discountValue: 0,
+  discountAmount: 0,
   total: 0,
   ...over,
 });
 
 describe('totals', () => {
   it('multiplies quantity by unit price', () => {
-    expect(lineTotal({ qty: 2, unitPrice: 1250 })).toBe(2500);
-    expect(lineTotal({ qty: 0.5, unitPrice: 999 })).toBe(499.5);
+    expect(lineTotal(item({ qty: 2, unitPrice: 1250 }))).toBe(2500);
+    expect(lineTotal(item({ qty: 0.5, unitPrice: 999 }))).toBe(499.5);
   });
 
   it('splits parts from labour', () => {
@@ -63,24 +66,42 @@ describe('computeDiscount', () => {
   });
 });
 
-describe('computeTotals with a discount', () => {
-  const items = [item({ kind: 'part', qty: 1, unitPrice: 2000 })];
+describe('a line discount', () => {
+  it('reduces just that line, flat amount', () => {
+    const line = item({ qty: 1, unitPrice: 2000, discountType: 'amount', discountValue: 500 });
+    expect(lineTotal(line)).toBe(1500);
+  });
 
-  it('applies a flat discount to the grand total, not the subtotal', () => {
-    const totals = computeTotals(items, 'amount', 500);
+  it('reduces just that line, percent', () => {
+    const line = item({ qty: 1, unitPrice: 2000, discountType: 'percent', discountValue: 10 });
+    expect(lineTotal(line)).toBe(1800);
+  });
+
+  it('never pushes a line negative, however large the input', () => {
+    const line = item({ qty: 1, unitPrice: 1000, discountType: 'amount', discountValue: 5000 });
+    expect(lineTotal(line)).toBe(0);
+  });
+});
+
+describe('computeTotals with per-item discounts', () => {
+  it('discounts each line independently and sums them at the job level', () => {
+    const totals = computeTotals([
+      item({ kind: 'part', qty: 1, unitPrice: 2000, discountType: 'percent', discountValue: 10 }),
+      item({ kind: 'labor', qty: 1, unitPrice: 1000, discountType: 'amount', discountValue: 100 }),
+    ]);
     expect(totals).toEqual({
       partsTotal: 2000,
-      laborTotal: 0,
-      subtotal: 2000,
-      discountAmount: 500,
-      total: 1500,
+      laborTotal: 1000,
+      subtotal: 3000,
+      discountAmount: 300,
+      total: 2700,
     });
   });
 
-  it('applies a percentage discount', () => {
-    const totals = computeTotals(items, 'percent', 10);
-    expect(totals.discountAmount).toBe(200);
-    expect(totals.total).toBe(1800);
+  it('items without a discount are unaffected', () => {
+    const totals = computeTotals([item({ kind: 'part', qty: 1, unitPrice: 2000 })]);
+    expect(totals.discountAmount).toBe(0);
+    expect(totals.total).toBe(2000);
   });
 });
 

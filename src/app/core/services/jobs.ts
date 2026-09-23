@@ -34,8 +34,6 @@ export interface JobInput {
   note: string;
   odometerKm: number | null;
   items: JobItem[];
-  discountType: DiscountType;
-  discountValue: number;
   /** Date the car was received; defaults to today for a new job. */
   agreedAt: Date;
 }
@@ -67,7 +65,8 @@ export interface Totals {
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-export function lineTotal(item: Pick<JobItem, 'qty' | 'unitPrice'>): number {
+/** qty * unitPrice, before this line's own discount. */
+export function lineSubtotal(item: Pick<JobItem, 'qty' | 'unitPrice'>): number {
   return round2((item.qty || 0) * (item.unitPrice || 0));
 }
 
@@ -82,22 +81,33 @@ export function computeDiscount(subtotal: number, type: DiscountType, value: num
   return round2(Math.min(Math.max(raw, 0), subtotal));
 }
 
-export function computeTotals(
-  items: readonly JobItem[],
-  discountType: DiscountType = 'amount',
-  discountValue = 0,
-): Totals {
+export function lineDiscount(
+  item: Pick<JobItem, 'qty' | 'unitPrice' | 'discountType' | 'discountValue'>,
+): number {
+  return computeDiscount(lineSubtotal(item), item.discountType, item.discountValue);
+}
+
+/** This line's net contribution: lineSubtotal minus its own discount. */
+export function lineTotal(
+  item: Pick<JobItem, 'qty' | 'unitPrice' | 'discountType' | 'discountValue'>,
+): number {
+  return round2(lineSubtotal(item) - lineDiscount(item));
+}
+
+export function computeTotals(items: readonly JobItem[]): Totals {
   let partsTotal = 0;
   let laborTotal = 0;
+  let discountAmount = 0;
   for (const item of items) {
-    const total = lineTotal(item);
-    if (item.kind === 'part') partsTotal += total;
-    else laborTotal += total;
+    const gross = lineSubtotal(item);
+    if (item.kind === 'part') partsTotal += gross;
+    else laborTotal += gross;
+    discountAmount += lineDiscount(item);
   }
   partsTotal = round2(partsTotal);
   laborTotal = round2(laborTotal);
+  discountAmount = round2(discountAmount);
   const subtotal = round2(partsTotal + laborTotal);
-  const discountAmount = computeDiscount(subtotal, discountType, discountValue);
   return {
     partsTotal,
     laborTotal,
@@ -130,6 +140,10 @@ export function toJob(id: string, data: DocumentData): Job {
       name: (item['name'] as string) ?? '',
       qty: (item['qty'] as number) ?? 1,
       unitPrice: (item['unitPrice'] as number) ?? 0,
+      // Jobs written before per-line discounts existed simply had none.
+      discountType: (item['discountType'] as DiscountType) ?? 'amount',
+      discountValue: (item['discountValue'] as number) ?? 0,
+      discountAmount: (item['discountAmount'] as number) ?? 0,
       total: (item['total'] as number) ?? 0,
     })),
     partsTotal: (data['partsTotal'] as number) ?? 0,
@@ -138,8 +152,6 @@ export function toJob(id: string, data: DocumentData): Job {
     subtotal:
       (data['subtotal'] as number) ??
       round2(((data['partsTotal'] as number) ?? 0) + ((data['laborTotal'] as number) ?? 0)),
-    discountType: (data['discountType'] as DiscountType) ?? 'amount',
-    discountValue: (data['discountValue'] as number) ?? 0,
     discountAmount: (data['discountAmount'] as number) ?? 0,
     total: (data['total'] as number) ?? 0,
     currency: (data['currency'] as string) ?? '',
@@ -230,7 +242,8 @@ export class Jobs {
 
   async create(input: JobInput): Promise<string> {
     const snapshot = this.snapshotOf(input);
-    const totals = computeTotals(input.items, input.discountType, input.discountValue);
+    const items = input.items.map(normalizeItem);
+    const totals = computeTotals(items);
     const agreedAt = Timestamp.fromDate(input.agreedAt);
     const number = await this.nextNumber(input.agreedAt.getFullYear());
 
@@ -242,10 +255,8 @@ export class Jobs {
       workDone: input.workDone.trim(),
       note: input.note.trim(),
       odometerKm: input.odometerKm,
-      items: input.items.map(normalizeItem),
+      items,
       ...totals,
-      discountType: input.discountType,
-      discountValue: input.discountValue || 0,
       currency: this.settings.currency(),
       guaranteeMonths: this.settings.guaranteeMonths(),
       agreedAt,
@@ -260,17 +271,16 @@ export class Jobs {
   }
 
   async update(id: string, input: JobInput): Promise<void> {
-    const totals = computeTotals(input.items, input.discountType, input.discountValue);
+    const items = input.items.map(normalizeItem);
+    const totals = computeTotals(items);
     await updateDoc(doc(this.ref, id), {
       ...this.snapshotOf(input),
       complaint: input.complaint.trim(),
       workDone: input.workDone.trim(),
       note: input.note.trim(),
       odometerKm: input.odometerKm,
-      items: input.items.map(normalizeItem),
+      items,
       ...totals,
-      discountType: input.discountType,
-      discountValue: input.discountValue || 0,
       agreedAt: Timestamp.fromDate(input.agreedAt),
       updatedAt: serverTimestamp(),
     });
@@ -366,12 +376,20 @@ export class Jobs {
 }
 
 function normalizeItem(item: JobItem): JobItem {
+  const qty = item.qty || 0;
+  const unitPrice = item.unitPrice || 0;
+  const discountType = item.discountType ?? 'amount';
+  const discountValue = Math.max(0, item.discountValue || 0);
+  const discountAmount = computeDiscount(lineSubtotal({ qty, unitPrice }), discountType, discountValue);
   return {
     id: item.id,
     kind: item.kind,
     name: item.name.trim(),
-    qty: item.qty || 0,
-    unitPrice: item.unitPrice || 0,
-    total: lineTotal(item),
+    qty,
+    unitPrice,
+    discountType,
+    discountValue,
+    discountAmount,
+    total: round2(lineSubtotal({ qty, unitPrice }) - discountAmount),
   };
 }

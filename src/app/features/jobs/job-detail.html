@@ -96,7 +96,12 @@
             <tbody>
               @for (item of job.items; track item.id) {
                 <tr>
-                  <td>{{ item.name }}</td>
+                  <td>
+                    {{ item.name }}
+                    @if (item.discountValue > 0) {
+                      <div class="item-discount-note">{{ itemDiscountLabel(item) }}</div>
+                    }
+                  </td>
                   <td>
                     <span class="badge">
                       {{ item.kind === 'part' ? t('job.item.part') : t('job.item.labor') }}
@@ -126,7 +131,7 @@
               <span class="amount">{{ money(job.subtotal, job.currency) }}</span>
             </div>
             <div class="total-line">
-              <span class="muted">{{ discountLabel(job) }}</span>
+              <span class="muted">{{ t('job.discount') }}</span>
               <span class="amount discount-amount">−{{ money(job.discountAmount, job.currency) }}</span>
             </div>
           }

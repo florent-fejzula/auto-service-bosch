@@ -12,12 +12,12 @@ import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
 import { DISCOUNT_TYPES, type DiscountType, type JobItem, type JobItemKind } from '../../core/models/models';
 import { Clients } from '../../core/services/clients';
-import { Jobs, computeTotals, lineTotal } from '../../core/services/jobs';
+import { Jobs, computeTotals, lineSubtotal, lineTotal } from '../../core/services/jobs';
 import { Parts } from '../../core/services/parts';
 import { Settings } from '../../core/services/settings';
 import { Toasts } from '../../core/services/toasts';
 import { Vehicles, vehicleLabel } from '../../core/services/vehicles';
-import { formatMoney, fromDateInput, toDateInput } from '../../core/utils/format';
+import { formatMoney, fromDateInput, parseDecimal, toDateInput } from '../../core/utils/format';
 
 let fallbackId = 0;
 const newItemId = () => globalThis.crypto?.randomUUID?.() ?? `i${Date.now()}-${fallbackId++}`;
@@ -53,9 +53,9 @@ export class JobForm {
   protected readonly workDone = signal('');
   protected readonly note = signal('');
   protected readonly items = signal<JobItem[]>([]);
-  protected readonly discountType = signal<DiscountType>('amount');
-  protected readonly discountValue = signal(0);
   protected readonly discountTypes = DISCOUNT_TYPES;
+  /** Item ids whose discount editor is pinned open even at 0, via the toggle. */
+  private readonly openDiscounts = signal<ReadonlySet<string>>(new Set());
 
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
@@ -91,8 +91,6 @@ export class JobForm {
       this.workDone.set(job.workDone);
       this.note.set(job.note);
       this.items.set(job.items.map((item) => ({ ...item })));
-      this.discountType.set(job.discountType);
-      this.discountValue.set(job.discountValue);
     });
 
     // Switching client invalidates a car that belongs to someone else.
@@ -103,9 +101,7 @@ export class JobForm {
   }
 
   protected readonly clientVehicles = computed(() => this.vehicles.forClient(this.clientId()));
-  protected readonly totals = computed(() =>
-    computeTotals(this.items(), this.discountType(), this.discountValue()),
-  );
+  protected readonly totals = computed(() => computeTotals(this.items()));
 
   protected readonly partSuggestions = computed(() =>
     this.parts.all().filter((p) => p.kind === 'part'),
@@ -125,38 +121,42 @@ export class JobForm {
     return this.settings.currency();
   }
 
+  /** This row's net amount, after its own discount. */
   protected rowTotal(item: JobItem): string {
     return this.money(lineTotal(item));
   }
 
-  // --- discount ---------------------------------------------------------------
-
-  /** Switching type resets the value — "500" as a % would be meaningless. */
-  protected setDiscountType(type: DiscountType): void {
-    this.discountType.set(type);
-    this.discountValue.set(0);
-  }
-
-  protected setDiscountValue(value: string): void {
-    this.discountValue.set(Math.max(0, Number(value) || 0));
+  /** This row's amount before its discount — shown struck through next to rowTotal. */
+  protected rowGross(item: JobItem): string {
+    return this.money(lineSubtotal(item));
   }
 
   protected discountTypeLabel(type: DiscountType): string {
     return this.t(type === 'percent' ? 'job.discountType.percent' : 'job.discountType.amount');
   }
 
-  /** "Rabat (10%)" when entered as a percentage, otherwise just "Rabat". */
-  protected readonly discountLineLabel = computed(() => {
+  /** "Rabat (10%)" when a line was discounted by a percentage, otherwise just "Rabat". */
+  protected itemDiscountLabel(item: JobItem): string {
     const base = this.t('job.discount');
-    return this.discountType() === 'percent' ? `${base} (${this.discountValue()}%)` : base;
-  });
+    return item.discountType === 'percent' ? `${base} (${item.discountValue}%)` : base;
+  }
 
   // --- items ----------------------------------------------------------------
 
   protected addItem(kind: JobItemKind): void {
     this.items.update((list) => [
       ...list,
-      { id: newItemId(), kind, name: '', qty: 1, unitPrice: 0, total: 0 },
+      {
+        id: newItemId(),
+        kind,
+        name: '',
+        qty: 1,
+        unitPrice: 0,
+        discountType: 'amount',
+        discountValue: 0,
+        discountAmount: 0,
+        total: 0,
+      },
     ]);
   }
 
@@ -181,12 +181,78 @@ export class JobForm {
     });
   }
 
+  /**
+   * Live-typing handlers for qty/price/discount all share this shape: parse
+   * on every keystroke so totals update live, but skip the patch entirely
+   * (rather than falling back to 0) while the string is empty or incomplete
+   * ("4,", a lone "-") — otherwise re-rendering the input's [value] from a
+   * premature "0" would snap the field shut on itself mid-type. commit*
+   * below cleans up to a real 0 once the field is left in that state.
+   */
+  private setDecimalField(
+    item: JobItem,
+    field: 'qty' | 'unitPrice' | 'discountValue',
+    value: string,
+  ): void {
+    const n = parseDecimal(value);
+    if (n !== null) this.patchItem(item.id, { [field]: Math.max(0, n) });
+  }
+
+  private commitDecimalField(
+    item: JobItem,
+    field: 'qty' | 'unitPrice' | 'discountValue',
+    value: string,
+  ): void {
+    if (parseDecimal(value) === null) this.patchItem(item.id, { [field]: 0 });
+  }
+
   protected setQty(item: JobItem, value: string): void {
-    this.patchItem(item.id, { qty: Number(value) || 0 });
+    this.setDecimalField(item, 'qty', value);
+  }
+
+  protected commitQty(item: JobItem, value: string): void {
+    this.commitDecimalField(item, 'qty', value);
   }
 
   protected setPrice(item: JobItem, value: string): void {
-    this.patchItem(item.id, { unitPrice: Number(value) || 0 });
+    this.setDecimalField(item, 'unitPrice', value);
+  }
+
+  protected commitPrice(item: JobItem, value: string): void {
+    this.commitDecimalField(item, 'unitPrice', value);
+  }
+
+  // --- per-item discount ------------------------------------------------------
+
+  protected discountOpen(item: JobItem): boolean {
+    return item.discountValue > 0 || this.openDiscounts().has(item.id);
+  }
+
+  protected openDiscount(id: string): void {
+    this.openDiscounts.update((set) => new Set(set).add(id));
+  }
+
+  /** Switching type resets the value — "500" as a % would be meaningless. */
+  protected setItemDiscountType(item: JobItem, type: DiscountType): void {
+    this.patchItem(item.id, { discountType: type, discountValue: 0 });
+  }
+
+  protected setItemDiscountValue(item: JobItem, value: string): void {
+    this.setDecimalField(item, 'discountValue', value);
+  }
+
+  protected commitItemDiscountValue(item: JobItem, value: string): void {
+    this.commitDecimalField(item, 'discountValue', value);
+  }
+
+  protected clearItemDiscount(item: JobItem): void {
+    this.patchItem(item.id, { discountType: 'amount', discountValue: 0 });
+    this.openDiscounts.update((set) => {
+      if (!set.has(item.id)) return set;
+      const next = new Set(set);
+      next.delete(item.id);
+      return next;
+    });
   }
 
   // --- inline vehicle -------------------------------------------------------
@@ -232,8 +298,6 @@ export class JobForm {
       note: this.note(),
       odometerKm: this.odometer(),
       items: this.items().filter((item) => item.name.trim()),
-      discountType: this.discountType(),
-      discountValue: this.discountValue(),
       agreedAt: fromDateInput(this.agreedText()) ?? new Date(),
     };
 

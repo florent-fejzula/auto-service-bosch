@@ -14,7 +14,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
 import type { TranslationKey } from '../../core/i18n/translations';
-import { LANGS, LANG_LABELS, type Job, type Lang } from '../../core/models/models';
+import { LANGS, LANG_LABELS, type Job, type JobItem, type Lang } from '../../core/models/models';
 import { Jobs } from '../../core/services/jobs';
 import { Settings } from '../../core/services/settings';
 import { Toasts } from '../../core/services/toasts';
@@ -124,10 +124,10 @@ export class JobPrint {
     return formatMoney(amount, currency || this.settings.currency());
   }
 
-  /** "Rabat (10%)" when entered as a percentage, otherwise just "Rabat". */
-  protected discountLabel(job: Job): string {
+  /** "Rabat (10%)" when a line was discounted by a percentage, otherwise just "Rabat". */
+  protected itemDiscountLabel(item: JobItem): string {
     const base = this.d('job.discount');
-    return job.discountType === 'percent' ? `${base} (${job.discountValue}%)` : base;
+    return item.discountType === 'percent' ? `${base} (${item.discountValue}%)` : base;
   }
 
   /**

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
-import type { Job } from '../../core/models/models';
+import type { Job, JobItem } from '../../core/models/models';
 import { Jobs, isUnderGuarantee } from '../../core/services/jobs';
 import { Settings } from '../../core/services/settings';
 import { Toasts } from '../../core/services/toasts';
@@ -41,10 +41,10 @@ export class JobDetail {
     return this.t('print.guaranteeClause', { period: this.i18n.months(job.guaranteeMonths) });
   }
 
-  /** "Rabat (10%)" when it was entered as a percentage, otherwise just "Rabat". */
-  protected discountLabel(job: Job): string {
+  /** "Rabat (10%)" when a line was discounted by a percentage, otherwise just "Rabat". */
+  protected itemDiscountLabel(item: JobItem): string {
     const base = this.t('job.discount');
-    return job.discountType === 'percent' ? `${base} (${job.discountValue}%)` : base;
+    return item.discountType === 'percent' ? `${base} (${item.discountValue}%)` : base;
   }
 
   protected async markDone(job: Job): Promise<void> {
