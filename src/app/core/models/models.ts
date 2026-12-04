@@ -124,6 +124,49 @@ export interface Job {
   updatedAt: Timestamp | null;
 }
 
+/**
+ * booked → the car is expected; arrived → it came and a work order was opened
+ * from it; noShow → it never came. A cancelled booking is simply deleted.
+ */
+export type AppointmentStatus = 'booked' | 'arrived' | 'noShow';
+
+/**
+ * A booked visit. Deliberately loose: bookings arrive by phone, often from
+ * someone not in the register yet, so name, phone and car are free text.
+ * Picking an existing client or car links it, which lets "start work order"
+ * prefill the job. Nothing here is printed — the work order stays the record.
+ */
+export interface Appointment {
+  id: string;
+  /**
+   * Local calendar day, yyyy-MM-dd. A plain string rather than a Timestamp so
+   * a 09:00 booking can never drift to another day across timezones or DST.
+   */
+  day: string;
+  /** HH:mm, 24-hour. */
+  time: string;
+
+  clientId: string | null;
+  clientName: string;
+  clientPhone: string;
+
+  vehicleId: string | null;
+  /** As typed ("Golf 7"), or the linked car's label. */
+  vehicleText: string;
+  /** Only known when a registered car is linked. */
+  plate: string;
+
+  /** What the client said it is for — becomes the job's complaint. */
+  reason: string;
+
+  status: AppointmentStatus;
+  /** The work order opened from this booking. */
+  jobId: string | null;
+
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 /** Shop identity printed on every work order. */
 export interface ShopSettings {
   name: string;
@@ -133,7 +176,14 @@ export interface ShopSettings {
   guaranteeMonths: number;
   /** Optional extra line printed under the guarantee clause, per language. */
   footerNote: Record<Lang, string>;
+  /** Opening hours shown on the schedule, HH:mm. */
+  dayStart: string;
+  dayEnd: string;
+  /** Length of one row on the schedule. */
+  slotMinutes: number;
 }
+
+export const SLOT_LENGTHS: readonly number[] = [15, 30, 60] as const;
 
 export const DEFAULT_SETTINGS: ShopSettings = {
   name: '',
@@ -142,6 +192,9 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   currency: 'MKD',
   guaranteeMonths: 1,
   footerNote: { sq: '', mk: '', en: '' },
+  dayStart: '08:00',
+  dayEnd: '18:00',
+  slotMinutes: 30,
 };
 
 /** Remembered part name + last price, for autocomplete when adding job items. */

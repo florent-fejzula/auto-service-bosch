@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
-import type { JobStatus, Lang } from '../models/models';
+import type { AppointmentStatus, JobStatus, Lang } from '../models/models';
+import { formatDayLong, formatMonthYear, weekdayShort } from './calendar';
 import { DICTIONARIES, monthsPeriod, type TranslationKey } from './translations';
 
 const STORAGE_KEY = 'cs.lang';
@@ -53,4 +54,12 @@ export class I18n {
   /** Templates cannot build a key by concatenation under strict type checking. */
   readonly status = (status: JobStatus, lang?: Lang): string =>
     this.tIn(lang ?? this.lang(), `job.status.${status}` as TranslationKey);
+
+  readonly appointmentStatus = (status: AppointmentStatus): string =>
+    this.t(`appt.status.${status}` as TranslationKey);
+
+  /** "E enjte, 4 dhjetor 2026", in the app's language. */
+  readonly dayLong = (date: Date): string => formatDayLong(date, this.lang());
+  readonly weekdayShort = (date: Date): string => weekdayShort(date, this.lang());
+  readonly monthYear = (date: Date): string => formatMonthYear(date, this.lang());
 }

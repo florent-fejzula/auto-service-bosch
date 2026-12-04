@@ -40,6 +40,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/jobs/job-detail').then((m) => m.JobDetail),
       },
       {
+        path: 'schedule',
+        loadComponent: () =>
+          import('./features/schedule/schedule-page').then((m) => m.SchedulePage),
+      },
+      {
         path: 'clients',
         loadComponent: () => import('./features/clients/client-list').then((m) => m.ClientList),
       },

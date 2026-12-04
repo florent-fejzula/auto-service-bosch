@@ -24,6 +24,11 @@ service cloud.firestore {
       allow read, write: if signedIn();
     }
 
+    // Booked visits for the schedule.
+    match /appointments/{appointmentId} {
+      allow read, write: if signedIn();
+    }
+
     // Remembered part names and their last price, for autocomplete.
     match /parts/{partId} {
       allow read, write: if signedIn();

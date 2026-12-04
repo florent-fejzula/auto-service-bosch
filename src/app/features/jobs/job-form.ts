@@ -6,11 +6,22 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
-import { DISCOUNT_TYPES, type DiscountType, type JobItem, type JobItemKind } from '../../core/models/models';
+import {
+  DISCOUNT_TYPES,
+  LANGS,
+  LANG_LABELS,
+  type Appointment,
+  type DiscountType,
+  type JobItem,
+  type JobItemKind,
+  type Lang,
+} from '../../core/models/models';
+import { Appointments } from '../../core/services/appointments';
 import { Clients } from '../../core/services/clients';
 import { Jobs, computeTotals, lineSubtotal, lineTotal } from '../../core/services/jobs';
 import { Parts } from '../../core/services/parts';
@@ -33,8 +44,11 @@ export class JobForm {
   readonly id = input<string>();
   /** ?client=… preselects the client when coming from a client page. */
   readonly client = input<string>();
+  /** ?appointment=… — the car arrived for a booking; start from what was booked. */
+  readonly appointment = input<string>();
 
   private readonly jobs = inject(Jobs);
+  private readonly appointments = inject(Appointments);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   private readonly settings = inject(Settings);
@@ -63,6 +77,21 @@ export class JobForm {
 
   private readonly existing = this.jobs.watchOne(() => this.id() ?? null);
   private loadedId: string | null = null;
+
+  private readonly bookingLive = this.appointments.watchOne(() =>
+    this.id() ? null : (this.appointment() ?? null),
+  );
+  protected readonly booking = this.bookingLive.data;
+  private loadedBookingId: string | null = null;
+
+  // --- inline client creation ----------------------------------------------
+  protected readonly langs = LANGS;
+  protected readonly langLabels = LANG_LABELS;
+  protected readonly addingClient = signal(false);
+  protected readonly newClientName = signal('');
+  protected readonly newClientPhone = signal('');
+  /** Decides the language the work order prints in, so it is asked, not assumed. */
+  protected readonly newClientLang = signal<Lang>('sq');
 
   // --- inline vehicle creation ---------------------------------------------
   protected readonly addingVehicle = signal(false);
@@ -98,6 +127,54 @@ export class JobForm {
       const car = this.vehicleId();
       if (car && this.vehicles.get(car)?.clientId !== this.clientId()) this.vehicleId.set(null);
     });
+
+    // Started from a booking: carry over who, which car and what for — once,
+    // and only after the client and car lists are in, or a linked car would
+    // look like a stranger's and be dropped by the effect above.
+    effect(() => {
+      const booking = this.booking();
+      if (!booking || this.loadedBookingId === booking.id) return;
+      if (this.clients.loading() || this.vehicles.loading()) return;
+      this.loadedBookingId = booking.id;
+      untracked(() => this.prefillFrom(booking));
+    });
+  }
+
+  private prefillFrom(booking: Appointment): void {
+    const client = this.clients.get(booking.clientId);
+    if (client) {
+      this.clientId.set(client.id);
+    } else {
+      // Booked by phone, not in the register yet: offer to add them as typed.
+      this.addingClient.set(true);
+      this.newClientName.set(booking.clientName);
+      this.newClientPhone.set(booking.clientPhone);
+    }
+
+    const car = this.vehicles.get(booking.vehicleId);
+    if (client && car?.clientId === client.id) {
+      this.vehicleId.set(car.id);
+    } else if (booking.vehicleText) {
+      // "Golf 7" as typed. Make and model print joined, so it reads the same
+      // on the sheet; the plate still has to be filled in.
+      this.newMake.set(booking.vehicleText);
+      this.addingVehicle.set(true);
+    }
+
+    if (!this.complaint().trim()) this.complaint.set(booking.reason);
+  }
+
+  /** One line of what was booked, shown above the form while filling it in. */
+  protected bookingSummary(booking: Appointment): string {
+    return [
+      booking.time,
+      booking.clientName,
+      booking.clientPhone,
+      booking.vehicleText,
+      booking.reason,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   protected readonly clientVehicles = computed(() => this.vehicles.forClient(this.clientId()));
@@ -255,6 +332,27 @@ export class JobForm {
     });
   }
 
+  // --- inline client --------------------------------------------------------
+
+  protected async saveNewClient(): Promise<void> {
+    if (!this.newClientName().trim()) return;
+    try {
+      const id = await this.clients.create({
+        name: this.newClientName(),
+        phone: this.newClientPhone(),
+        language: this.newClientLang(),
+        note: '',
+      });
+      this.clientId.set(id);
+      this.addingClient.set(false);
+      this.newClientName.set('');
+      this.newClientPhone.set('');
+      this.newClientLang.set('sq');
+    } catch (error) {
+      this.toasts.error(String((error as Error).message ?? error));
+    }
+  }
+
   // --- inline vehicle -------------------------------------------------------
 
   protected async saveNewVehicle(): Promise<void> {
@@ -308,6 +406,14 @@ export class JobForm {
         await this.router.navigate(['/jobs', id]);
       } else {
         const newId = await this.jobs.create(payload);
+        const bookingId = this.booking()?.id;
+        if (bookingId) {
+          this.appointments
+            .markArrived(bookingId, newId, clientId, vehicleId)
+            .catch((error: unknown) =>
+              this.toasts.error(String((error as Error)?.message ?? error)),
+            );
+        }
         await this.router.navigate(['/jobs', newId]);
       }
       this.toasts.show(this.t('settings.saved'));

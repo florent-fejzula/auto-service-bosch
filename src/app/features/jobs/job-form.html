@@ -4,6 +4,13 @@
   </div>
 
   <form class="stack" (ngSubmit)="save()">
+    @if (booking(); as b) {
+      <section class="card card-pad booking-note">
+        <span class="label">{{ t('appt.fromBooking') }}</span>
+        <p>{{ bookingSummary(b) }}</p>
+      </section>
+    }
+
     <!-- who and what car -------------------------------------------------- -->
     <section class="card card-pad stack">
       <div class="grid-2">
@@ -24,7 +31,15 @@
           @if (clientMissing()) {
             <span class="error-text">{{ t('common.required') }}</span>
           }
-          <a class="hint" routerLink="/clients/new">{{ t('client.new') }}</a>
+          @if (!addingClient()) {
+            <button
+              class="btn btn-sm btn-ghost self-start"
+              type="button"
+              (click)="addingClient.set(true)"
+            >
+              + {{ t('client.new') }}
+            </button>
+          }
         </div>
 
         <div class="field">
@@ -62,7 +77,53 @@
         </div>
       </div>
 
-      @if (addingVehicle()) {
+      @if (addingClient()) {
+        <div class="inline-vehicle">
+          <div class="grid-2">
+            <div class="field">
+              <label class="label" for="ncn">{{ t('client.name') }}</label>
+              <input
+                id="ncn"
+                class="input"
+                name="ncn"
+                autocomplete="off"
+                autocapitalize="words"
+                [(ngModel)]="newClientName"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="ncp">{{ t('client.phone') }}</label>
+              <input
+                id="ncp"
+                class="input"
+                name="ncp"
+                type="tel"
+                autocomplete="off"
+                [(ngModel)]="newClientPhone"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="ncl">{{ t('client.language') }}</label>
+              <select id="ncl" class="select" name="ncl" [(ngModel)]="newClientLang">
+                @for (lang of langs; track lang) {
+                  <option [ngValue]="lang">{{ langLabels[lang] }}</option>
+                }
+              </select>
+              <span class="hint">{{ t('client.languageHint') }}</span>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn btn-sm btn-primary" type="button" (click)="saveNewClient()">
+              {{ t('common.add') }}
+            </button>
+            <button class="btn btn-sm btn-ghost" type="button" (click)="addingClient.set(false)">
+              {{ t('common.cancel') }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (addingVehicle() && clientId()) {
         <div class="inline-vehicle">
           <div class="grid-2">
             <div class="field">
@@ -343,6 +404,10 @@
       </button>
       @if (editing()) {
         <a class="btn btn-ghost" [routerLink]="['/jobs', id()]">{{ t('common.cancel') }}</a>
+      } @else if (booking(); as b) {
+        <a class="btn btn-ghost" routerLink="/schedule" [queryParams]="{ day: b.day }">
+          {{ t('common.cancel') }}
+        </a>
       } @else {
         <a class="btn btn-ghost" routerLink="/jobs">{{ t('common.cancel') }}</a>
       }

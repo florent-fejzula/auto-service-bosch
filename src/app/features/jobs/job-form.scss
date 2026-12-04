@@ -6,6 +6,14 @@
   align-self: flex-start;
 }
 
+.booking-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
 .inline-vehicle {
   display: flex;
   flex-direction: column;

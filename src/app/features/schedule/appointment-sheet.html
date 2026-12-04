@@ -1,0 +1,183 @@
+<dialog #dialog class="sheet" aria-labelledby="appt-sheet-title" (close)="closed.emit()">
+  <form (ngSubmit)="save()">
+    <header class="sheet-head">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="close()">
+        {{ t('common.cancel') }}
+      </button>
+      <h2 id="appt-sheet-title">{{ existing() ? t('appt.one') : t('appt.new') }}</h2>
+      <button type="submit" class="btn btn-primary btn-sm">{{ t('common.save') }}</button>
+    </header>
+
+    <div class="sheet-body">
+      @if (existing(); as appt) {
+        <div class="quick-actions">
+          @if (appt.jobId) {
+            <a class="btn btn-primary" [routerLink]="['/jobs', appt.jobId]">
+              {{ t('appt.openJob') }}
+            </a>
+          } @else {
+            <button type="button" class="btn btn-primary" (click)="startJob(appt)">
+              {{ t('appt.startJob') }}
+            </button>
+          }
+          @if (phoneHref(); as href) {
+            <a class="btn" [href]="href">{{ t('appt.call') }}</a>
+          }
+          <span class="badge" [class]="'badge-' + appt.status">
+            {{ i18n.appointmentStatus(appt.status) }}
+          </span>
+        </div>
+      }
+
+      <!-- when ------------------------------------------------------------- -->
+      <div class="pair">
+        <div class="field">
+          <label class="label" for="appt-day">{{ t('common.date') }}</label>
+          <input
+            id="appt-day"
+            class="input"
+            type="date"
+            name="day"
+            [class.invalid]="dayInvalid()"
+            [attr.aria-invalid]="dayInvalid()"
+            [(ngModel)]="day"
+          />
+        </div>
+        <div class="field">
+          <label class="label" for="appt-time">{{ t('appt.time') }}</label>
+          <input
+            id="appt-time"
+            class="input"
+            type="time"
+            name="time"
+            [class.invalid]="timeInvalid()"
+            [attr.aria-invalid]="timeInvalid()"
+            [(ngModel)]="time"
+          />
+        </div>
+      </div>
+      @if (dayInvalid() || timeInvalid()) {
+        <p class="error-text" role="alert">{{ t('common.required') }}</p>
+      }
+
+      <!-- who -------------------------------------------------------------- -->
+      @if (linkedClient(); as client) {
+        <div class="field">
+          <span class="label">{{ t('job.client') }}</span>
+          <div class="linked">
+            <strong>{{ client.name }}</strong>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="unlinkClient()">
+              {{ t('appt.changeClient') }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="field">
+          <label class="label" for="appt-name">{{ t('job.client') }}</label>
+          <input
+            #nameInput
+            id="appt-name"
+            class="input"
+            name="name"
+            autocomplete="off"
+            autocapitalize="words"
+            [attr.autofocus]="existing() ? null : ''"
+            [placeholder]="t('appt.clientPlaceholder')"
+            [(ngModel)]="name"
+          />
+          @if (suggestions().length) {
+            <ul class="suggestions" [attr.aria-label]="t('appt.existingClients')">
+              @for (c of suggestions(); track c.id) {
+                <li>
+                  <button type="button" class="suggestion" (click)="pickClient(c)">
+                    <strong>{{ c.name }}</strong>
+                    @if (c.phone) {
+                      <span class="small muted">{{ c.phone }}</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <div class="field">
+        <label class="label" for="appt-phone">{{ t('client.phone') }}</label>
+        <input
+          id="appt-phone"
+          class="input"
+          type="tel"
+          name="phone"
+          autocomplete="off"
+          [(ngModel)]="phone"
+        />
+      </div>
+
+      <!-- which car -------------------------------------------------------- -->
+      <div #carGroup class="field">
+        @if (clientCars().length) {
+          <span class="label" id="appt-cars-label">{{ t('job.vehicle') }}</span>
+          <div class="chips" role="group" aria-labelledby="appt-cars-label">
+            @for (car of clientCars(); track car.id) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="vehicleId() === car.id"
+                (click)="pickCar(car)"
+              >
+                @if (car.plate) {
+                  <span class="plate">{{ car.plate }}</span>
+                }
+                {{ vehicleLabel(car) }}
+              </button>
+            }
+          </div>
+          <label class="label sub-label" for="appt-car">{{ t('appt.vehicleOther') }}</label>
+        } @else {
+          <label class="label" for="appt-car">{{ t('job.vehicle') }}</label>
+        }
+        <input
+          id="appt-car"
+          class="input"
+          name="car"
+          autocomplete="off"
+          [placeholder]="t('appt.vehiclePlaceholder')"
+          [ngModel]="vehicleText()"
+          (ngModelChange)="setVehicleText($event)"
+        />
+      </div>
+
+      <div class="field">
+        <label class="label" for="appt-reason">{{ t('appt.reason') }}</label>
+        <input
+          #reasonInput
+          id="appt-reason"
+          class="input"
+          name="reason"
+          autocomplete="off"
+          enterkeyhint="done"
+          [placeholder]="t('appt.reasonPlaceholder')"
+          [(ngModel)]="reason"
+        />
+      </div>
+
+      @if (whoMissing()) {
+        <p class="error-text" role="alert">{{ t('appt.needNameOrCar') }}</p>
+      }
+
+      @if (existing(); as appt) {
+        <div class="sheet-foot">
+          @if (!appt.jobId) {
+            <button type="button" class="btn btn-sm" (click)="toggleNoShow(appt)">
+              {{ appt.status === 'noShow' ? t('appt.markWaiting') : t('appt.markNoShow') }}
+            </button>
+          }
+          <button type="button" class="btn btn-sm btn-danger" (click)="remove(appt)">
+            {{ t('common.delete') }}
+          </button>
+        </div>
+      }
+    </div>
+  </form>
+</dialog>

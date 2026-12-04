@@ -17,6 +17,10 @@ function toSettings(_id: string, data: DocumentData): ShopSettings {
       mk: footer.mk ?? '',
       en: footer.en ?? '',
     },
+    // Settings saved before the schedule existed have none of these.
+    dayStart: (data['dayStart'] as string) || DEFAULT_SETTINGS.dayStart,
+    dayEnd: (data['dayEnd'] as string) || DEFAULT_SETTINGS.dayEnd,
+    slotMinutes: (data['slotMinutes'] as number) || DEFAULT_SETTINGS.slotMinutes,
   };
 }
 

@@ -7,6 +7,28 @@
     <div class="row">
       <a class="btn" routerLink="/clients/new">{{ t('dashboard.newClient') }}</a>
       <a class="btn btn-primary" routerLink="/jobs/new">{{ t('dashboard.newJob') }}</a>
+      <a
+        class="btn btn-ghost btn-icon mobile-only"
+        routerLink="/settings"
+        [attr.aria-label]="t('nav.settings')"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="3.2" />
+          <path
+            d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6M18.4 18.4l-1.6-1.6M7.2 7.2 5.6 5.6"
+          />
+        </svg>
+      </a>
     </div>
   </div>
 
@@ -28,6 +50,39 @@
       <span class="stat-label">{{ t('dashboard.clients') }}</span>
     </a>
   </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ t('dashboard.todayAppointments') }}</h2>
+      <a class="btn btn-sm btn-ghost" routerLink="/schedule">{{ t('nav.schedule') }}</a>
+    </div>
+
+    @if (todayAppointments().length) {
+      <div class="card-list">
+        @for (a of todayAppointments(); track a.id) {
+          <a class="link-row appt-row" routerLink="/schedule" [queryParams]="{ open: a.id }">
+            <span class="appt-time">{{ a.time }}</span>
+            <div class="job-main">
+              <div class="row row-wrap">
+                <strong>{{ appointmentTitle(a) }}</strong>
+                @if (a.plate) {
+                  <span class="plate">{{ a.plate }}</span>
+                }
+              </div>
+              @if (appointmentDetails(a)) {
+                <p class="small muted">{{ appointmentDetails(a) }}</p>
+              }
+            </div>
+            <span class="badge" [class]="'badge-' + a.status">
+              {{ appointmentStatus(a.status) }}
+            </span>
+          </a>
+        }
+      </div>
+    } @else {
+      <p class="empty muted">{{ t('dashboard.noAppointments') }}</p>
+    }
+  </section>
 
   <section class="card">
     <div class="card-head">

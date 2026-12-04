@@ -66,6 +66,23 @@ a.stat:hover {
   white-space: nowrap;
 }
 
+.appt-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.appt-row .job-main {
+  flex: 1;
+}
+
+.appt-time {
+  flex: none;
+  min-width: 44px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .job-side {
   display: flex;
   flex-direction: column;

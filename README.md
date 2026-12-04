@@ -114,6 +114,29 @@ Everything ever done is on the **Work orders** page, filterable by client, car,
 status and date range, with a free-text box that also searches inside part names.
 The total of whatever you filtered is shown at the top.
 
+### Appointments (Terminet)
+
+Built for taking a booking while the client is still on the phone:
+
+1. **Terminet** → tap the time (or **+**). Type a name, a phone or a car — any
+   one of them is enough — and what it is for. Save.
+2. A **regular client** comes up as you type their name; tapping them fills in
+   the phone and shows their cars, and a client with one car gets it picked
+   automatically. Someone new is just typed in — nothing is added to the client
+   register until the car actually arrives.
+3. Several cars can be booked at the same time.
+4. **The car arrives** → tap the booking → **Start work order**. The work order
+   opens with the client, the car and the complaint already filled in. For
+   someone booked by name only, it offers to add them (and their car) to the
+   register on the spot — choose the language their sheet should print in.
+   The booking is then marked _Arrived_.
+5. Didn't come? **Didn't come** on the booking keeps a record; **Delete** if
+   they called to cancel.
+
+Today's bookings are on the home screen; tapping one opens it. Opening hours
+and the length of a row (15 / 30 / 60 minutes) are in **Settings**. On a phone,
+Settings is the gear on the home screen.
+
 ### Languages
 
 The app chrome is in Albanian, Macedonian or English — your choice, in Settings.
@@ -133,14 +156,15 @@ printed sheet promised. Jobs still inside their guarantee show a badge.
 
 ## Data model (Firestore)
 
-| Collection | What it holds                                                        |
-| ---------- | -------------------------------------------------------------------- |
-| `clients`  | name, phone, **language**, note                                      |
-| `vehicles` | plate (+ normalized key), make, model, year, VIN, owner (`clientId`) |
-| `jobs`     | the work order — see below                                           |
-| `parts`    | remembered part/labour names with their last price, for autocomplete |
-| `counters` | per-year sequence behind work order numbers (`2026-0001`)            |
-| `settings` | one `shop` doc: name, phone, address, currency, guarantee months     |
+| Collection     | What it holds                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `clients`      | name, phone, **language**, note                                                                                                    |
+| `vehicles`     | plate (+ normalized key), make, model, year, VIN, owner (`clientId`)                                                               |
+| `jobs`         | the work order — see below                                                                                                         |
+| `appointments` | bookings: day (`yyyy-MM-dd`), time (`HH:mm`), free-text name/phone/car, optional links to a client, car and the job opened from it |
+| `parts`        | remembered part/labour names with their last price, for autocomplete                                                               |
+| `counters`     | per-year sequence behind work order numbers (`2026-0001`)                                                                          |
+| `settings`     | one `shop` doc: name, phone, address, currency, guarantee months                                                                   |
 
 A job **copies** the client and vehicle details onto itself (name, phone, plate,
 language). That is deliberate: a printed work order is evidence of one day, and
@@ -156,6 +180,13 @@ Job fields worth knowing:
 - `status` — `agreed` → `done`, or `cancelled`.
 - `agreedAt`, `doneAt`, `guaranteeUntil`.
 
+Appointments are deliberately loose — free text first, links second — because
+the point is to take a booking in seconds. They are never printed; the work
+order opened from one is still the record. The day is a plain string rather
+than a timestamp, so a 09:00 booking cannot shift to another day across a
+timezone or daylight-saving change, and only a single-field range on `day` is
+queried, so no extra index is needed.
+
 ## Project layout
 
 ```
@@ -165,10 +196,11 @@ src/app/
     guards.ts            auth / guest route guards
     i18n/                runtime dictionaries (sq, mk, en) + I18n service
     models/models.ts     every domain type
-    services/            auth, clients, vehicles, jobs, parts, settings, toasts
-    utils/format.ts      dates, money, plate keys, month arithmetic
+    services/            auth, clients, vehicles, jobs, appointments, parts, settings, toasts
+    utils/format.ts      dates, times, money, plate keys, month arithmetic
+    utils/schedule.ts    schedule rows: opening-hours slots, grouping bookings into them
   features/
-    auth/ dashboard/ clients/ jobs/ settings/
+    auth/ dashboard/ clients/ jobs/ schedule/ settings/
   shared/shell.*         sidebar on desktop, bottom nav on mobile
 ```
 
@@ -186,7 +218,8 @@ npm run test:ci
 
 They cover the parts that are expensive to get wrong: money and totals rounding,
 guarantee date arithmetic (including 31 January + 1 month), plate normalization,
-and that all three dictionaries stay in sync.
+schedule rows (several cars per slot, bookings outside opening hours, Monday-first
+weeks across month ends), and that all three dictionaries stay in sync.
 
 ## Things deliberately left out
 

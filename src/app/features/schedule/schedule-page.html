@@ -1,0 +1,152 @@
+<div class="page">
+  <div class="page-head">
+    <h1>{{ t('schedule.title') }}</h1>
+    <div class="row head-actions">
+      <label class="sr-only" for="schedule-jump">{{ t('schedule.goToDate') }}</label>
+      <input
+        id="schedule-jump"
+        class="input jump"
+        type="date"
+        [value]="selectedDay()"
+        (change)="jump($event)"
+      />
+      <button type="button" class="btn btn-primary" (click)="newAt()">
+        <span aria-hidden="true">+</span> {{ t('appt.new') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- week strip ------------------------------------------------------------ -->
+  <nav class="card week" [attr.aria-label]="i18n.monthYear(selectedDate())">
+    <div class="week-head">
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        [attr.aria-label]="t('schedule.prevWeek')"
+        (click)="shiftWeek(-1)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m15 5-7 7 7 7" />
+        </svg>
+      </button>
+      <span class="week-month">{{ i18n.monthYear(selectedDate()) }}</span>
+      @if (!isToday()) {
+        <button type="button" class="btn btn-sm" (click)="goTo(todayKey)">
+          {{ t('schedule.today') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        [attr.aria-label]="t('schedule.nextWeek')"
+        (click)="shiftWeek(1)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m9 5 7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="week-days">
+      @for (d of weekDays(); track d.key) {
+        <!-- The name is the visible text plus hidden context ("Pre 4 Dhjetor
+             2026, 3 termine"), so voice control can still say "Pre 4". -->
+        <button
+          type="button"
+          class="day"
+          [class.today]="d.isToday"
+          [attr.aria-pressed]="d.key === selectedDay()"
+          [attr.aria-current]="d.isToday ? 'date' : null"
+          (click)="goTo(d.key)"
+        >
+          <span class="day-name">{{ i18n.weekdayShort(d.date) }}</span>
+          <span class="day-num">{{ d.date.getDate() }}</span>
+          <span class="sr-only">{{ i18n.monthYear(d.date) }}, {{ countText(d.count) }}</span>
+          <span class="day-count" aria-hidden="true">{{ d.count || '' }}</span>
+        </button>
+      }
+    </div>
+  </nav>
+
+  <!-- the day --------------------------------------------------------------- -->
+  <section class="stack-sm" aria-labelledby="schedule-day">
+    <div class="day-head">
+      <h2 id="schedule-day">{{ i18n.dayLong(selectedDate()) }}</h2>
+      <span class="small muted">{{ summary() }}</span>
+    </div>
+
+    <ol class="card slots">
+      @for (row of rows(); track row.time) {
+        <li class="slot" [class.past]="row.past">
+          <span class="slot-time">{{ row.time }}</span>
+          <div class="slot-body">
+            @for (a of row.items; track a.id) {
+              <button
+                type="button"
+                class="appt"
+                [class.arrived]="a.status === 'arrived'"
+                [class.no-show]="a.status === 'noShow'"
+                (click)="edit(a)"
+              >
+                <span class="appt-line">
+                  @if (a.time !== row.time) {
+                    <span class="appt-time">{{ a.time }}</span>
+                  }
+                  <strong class="appt-title">{{ title(a) }}</strong>
+                  @if (a.plate) {
+                    <span class="plate">{{ a.plate }}</span>
+                  }
+                  @if (a.status !== 'booked') {
+                    <span class="badge" [class]="'badge-' + a.status">
+                      {{ i18n.appointmentStatus(a.status) }}
+                    </span>
+                  }
+                </span>
+                @if (details(a)) {
+                  <span class="appt-sub">{{ details(a) }}</span>
+                }
+              </button>
+            }
+            <button
+              type="button"
+              class="slot-add"
+              [class.compact]="row.items.length"
+              (click)="newAt(row.time)"
+            >
+              <span aria-hidden="true">+</span>
+              @if (row.items.length) {
+                <span class="sr-only">{{ t('schedule.add') }} {{ row.time }}</span>
+              } @else {
+                {{ t('schedule.add') }}<span class="sr-only">&nbsp;{{ row.time }}</span>
+              }
+            </button>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+</div>
+
+@if (sheet(); as request) {
+  <app-appointment-sheet [request]="request" (closed)="sheet.set(null)" />
+}

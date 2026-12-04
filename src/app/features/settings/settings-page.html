@@ -63,6 +63,32 @@
     <hr class="divider" />
 
     <div>
+      <h2>{{ t('settings.schedule') }}</h2>
+      <p class="hint">{{ t('settings.scheduleHint') }}</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label class="label" for="dayStart">{{ t('settings.dayStart') }}</label>
+        <input id="dayStart" class="input" name="dayStart" type="time" [(ngModel)]="dayStart" />
+      </div>
+      <div class="field">
+        <label class="label" for="dayEnd">{{ t('settings.dayEnd') }}</label>
+        <input id="dayEnd" class="input" name="dayEnd" type="time" [(ngModel)]="dayEnd" />
+      </div>
+      <div class="field">
+        <label class="label" for="slotMinutes">{{ t('settings.slotMinutes') }}</label>
+        <select id="slotMinutes" class="select" name="slotMinutes" [(ngModel)]="slotMinutes">
+          @for (minutes of slotLengths; track minutes) {
+            <option [ngValue]="minutes">{{ t('settings.minutes', { count: minutes }) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div>
       <h2>{{ t('settings.footerNote') }}</h2>
       <p class="hint">{{ t('client.languageHint') }}</p>
     </div>
